@@ -745,8 +745,10 @@ function shouldPaceSpeak(text, options = {}) {
 function makeUtterance(text, lang) {
   const wantLang = normalizeSpeakLang(lang);
   const u = new SpeechSynthesisUtterance(String(text || ''));
-  u.rate = wantLang.startsWith('gu') || wantLang.startsWith('hi') ? 0.82 : 0.9;
-  u.pitch = 1;
+  // Kid-learning voice (Sheekhavun-style): slightly slow + brighter pitch
+  u.rate = wantLang.startsWith('gu') || wantLang.startsWith('hi') ? 0.9 : 0.92;
+  u.pitch = wantLang.startsWith('gu') || wantLang.startsWith('hi') ? 1.2 : 1.05;
+  u.volume = 0.95;
   const voice = pickSpeakVoice(wantLang);
   if (voice) {
     u.voice = voice;
@@ -846,6 +848,11 @@ function speakIndian(text, lang, options = {}) {
     const audio = new Audio(indianTtsUrl(chunk, lang));
     speakAudio = audio;
     audio.preload = 'auto';
+    // Clearer kid pacing (closer to Sheekhavun letter clips)
+    const rate = Number(options.rate);
+    audio.playbackRate = Number.isFinite(rate) && rate > 0
+      ? Math.min(1.2, Math.max(0.7, rate))
+      : (paced ? 0.92 : 0.95);
     audio.onended = () => {
       if (index >= chunks.length) return;
       speakGapTimer = setTimeout(playNext, Math.max(0, gap));
