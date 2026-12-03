@@ -9,41 +9,131 @@
   <link rel="apple-touch-icon" href="../favicon.svg">
   <link rel="stylesheet" href="../style.css?v=25">
   <style>
-    .audio-section-tabs {
+    .lb-settings {
+      margin-bottom: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin: 0 0 18px;
+      gap: 12px;
+      align-items: center;
     }
-    .audio-section-tab {
-      flex: 1 1 160px;
-      border: 2px solid #cbd5e1;
+    .lb-settings label {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 0;
+      font-weight: 700;
+    }
+    .lb-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 2px 10px;
+      margin: 0 0 8px;
+      scrollbar-width: thin;
+      position: sticky;
+      top: var(--nav-h, 68px);
+      z-index: 40;
+      background: rgba(255, 248, 239, 0.94);
+      backdrop-filter: blur(8px);
+    }
+    .lb-chip {
+      flex: 0 0 auto;
+      border: 0;
       background: #fff;
       color: #0f172a;
-      border-radius: 14px;
-      padding: 12px 14px;
+      border-radius: 999px;
+      padding: 10px 14px;
+      min-height: 44px;
       font: inherit;
       font-weight: 800;
       cursor: pointer;
-      text-align: left;
-      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
     }
-    .audio-section-tab small {
-      display: block;
+    .lb-chip.is-active {
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+      color: #fff;
+    }
+    .lb-intro {
+      text-align: center;
+      padding: 18px 14px 8px;
+      margin-bottom: 12px;
+    }
+    .lb-intro h2 {
+      margin: 0 0 6px;
+      color: #be123c;
+    }
+    .lb-home {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .lb-home-card {
+      border: 0;
+      background: #fff;
+      border-radius: 22px;
+      min-height: 132px;
+      padding: 16px 10px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      display: grid;
+      place-items: center;
+      gap: 6px;
+    }
+    .lb-home-card span:first-child { font-size: 2rem; }
+    .lb-block, #lb-home, #stories { scroll-margin-top: calc(var(--nav-h, 68px) + 72px); }
+    .lb-block { margin: 8px 0 28px; }
+    .lb-block h2 { margin: 0 0 4px; }
+    .lb-block p { margin: 0 0 12px; color: #475569; }
+    .lb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      gap: 10px;
+    }
+    .lb-card {
+      border: 2px solid transparent;
+      background: #fff;
+      border-radius: 18px;
+      min-height: 108px;
+      padding: 10px 8px;
+      font: inherit;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      text-align: center;
+    }
+    .lb-card:hover, .lb-home-card:hover, .lb-chip:hover { transform: translateY(-1px); }
+    .lb-card.is-playing {
+      border-color: #0d9488;
+      background: linear-gradient(180deg, #ecfeff, #fff);
+    }
+    .lb-card .big {
+      font-size: clamp(1.45rem, 3vw, 1.9rem);
+      font-weight: 900;
+      line-height: 1.15;
+      color: #0f172a;
+    }
+    .lb-card .small {
+      font-weight: 700;
+      color: #334155;
+      font-size: 0.92rem;
+    }
+    .lb-card .sound {
       margin-top: 4px;
-      font-weight: 600;
-      color: #64748b;
-      font-size: 0.82rem;
-    }
-    .audio-section-tab:hover { transform: translateY(-1px); }
-    .audio-section-tab.is-active {
-      border-color: #0e7490;
-      background: linear-gradient(135deg, #ecfeff, #f0fdf4);
+      font-size: 0.75rem;
+      font-weight: 800;
       color: #0f766e;
     }
-    .audio-section-tab.is-active small { color: #0f766e; }
-    .audio-section-panel[hidden] { display: none !important; }
-    .audio-empty {
+    .lb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+    .audio-section-panel[hidden], .lb-story[hidden], .lb-board[hidden] { display: none !important; }
+    .audio-empty, .audio-loading {
       background: #fff;
       border: 1px dashed #cbd5e1;
       border-radius: 14px;
@@ -51,20 +141,9 @@
       color: #64748b;
       text-align: center;
     }
-    .audio-loading {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 28px 16px;
-      color: #64748b;
-      text-align: center;
-      font-weight: 700;
-      min-height: 120px;
-      display: grid;
-      place-items: center;
-    }
     @media (max-width: 560px) {
-      .audio-section-tab { flex: 1 1 100%; }
+      .lb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lb-home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
 </head>
@@ -72,44 +151,44 @@
 <body>
   <header class="hero">
     <div class="brand">🎧 Audio</div>
-    <p>Learning અને Story — section પસંદ કરો</p>
+    <p>Card પર touch કરો અને અક્ષર, નંબર અથવા શબ્દ સાંભળો</p>
   </header>
   <nav id="nav"></nav>
   <main class="page">
-    <div class="audio-speak-settings card" style="margin-bottom:14px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-      <strong>🔊 Voice settings</strong>
-      <label style="display:flex;gap:8px;align-items:center;margin:0">
-        Voice
-        <select id="speakEngine">
+    <div class="lb-settings card">
+      <strong>🔊 Voice</strong>
+      <label>
+        <select id="speakEngine" aria-label="Voice">
           <option value="indian">Indian Gujarati / Hindi (recommended)</option>
           <option value="browser">Browser voice</option>
         </select>
       </label>
-      <label style="display:flex;gap:8px;align-items:center;margin:0">
-        Gap between letters/numbers
-        <input id="speakGap" type="range" min="0" max="1500" step="50" style="width:140px">
+      <label>
+        Gap
+        <input id="speakGap" type="range" min="0" max="1500" step="50" style="width:120px">
         <span id="speakGapValue">500 ms</span>
       </label>
       <button type="button" class="btn secondary" id="stopSpeakBtn" style="margin-top:0">Stop</button>
     </div>
-    <div class="audio-section-tabs" id="audioTabs" role="tablist" aria-label="Audio sections">
-      <button type="button" class="audio-section-tab is-active" disabled aria-disabled="true">
-        📚 Learning
-        <small>લોડ થઈ રહ્યું છે…</small>
-      </button>
-      <button type="button" class="audio-section-tab" disabled aria-disabled="true">
-        📖 Story
-        <small>લોડ થઈ રહ્યું છે…</small>
-      </button>
+
+    <div class="lb-chips" id="listenNav" role="tablist" aria-label="Listen sections"></div>
+
+    <div id="listenBoard" class="lb-board">
+      <section class="card lb-intro" id="lb-home">
+        <h2>🌟 મજા સાથે શીખીએ!</h2>
+        <p>કોઈપણ card પર touch કરો અને ઉચ્ચાર સાંભળો.</p>
+      </section>
+      <div class="lb-home" id="lbHome"></div>
+      <div id="lbSections"></div>
     </div>
-    <div id="stories">
-      <div class="audio-loading" aria-live="polite">Audio લોડ થઈ રહ્યું છે…</div>
+
+    <div id="stories" class="lb-story" hidden>
+      <div class="audio-loading" aria-live="polite">Stories લોડ થઈ રહી છે…</div>
     </div>
   </main>
   <footer>© Alpha Kids Learning Lab</footer>
   <script src="../app.js?v=31"></script>
   <script>
-    const langCode = { English: 'en-IN', Hindi: 'hi-IN', Gujarati: 'gu-IN' };
     const gapInput = document.getElementById('speakGap');
     const gapValue = document.getElementById('speakGapValue');
     const engineSelect = document.getElementById('speakEngine');
@@ -121,106 +200,284 @@
       gapValue.textContent = `${ms} ms`;
     });
     engineSelect.addEventListener('change', () => setSpeakEngine(engineSelect.value));
-    document.getElementById('stopSpeakBtn').onclick = () => stopSpeak();
-    const SECTION_META = {
-      learning: {
-        label: 'Learning',
-        hint: 'શીખવા માટે audio',
-        icon: '📚',
-      },
-      story: {
-        label: 'Story',
-        hint: 'સુંદર વાર્તાઓ સાંભળો',
-        icon: '📖',
-      },
+    document.getElementById('stopSpeakBtn').onclick = () => {
+      document.querySelectorAll('.lb-card.is-playing').forEach((el) => el.classList.remove('is-playing'));
+      if (extraAudio) {
+        extraAudio.pause();
+        extraAudio = null;
+      }
+      stopSpeak();
     };
 
-    function renderItems(items) {
-      if (!items || !items.length) {
-        return '<div class="audio-empty">આ section માં હજુ કોઈ audio નથી. Admin → Audio માં section પસંદ કરીને ઉમેરો.</div>';
+    const abcData = [
+      ['A', 'Apple'], ['B', 'Ball'], ['C', 'Cat'], ['D', 'Dog'], ['E', 'Elephant'],
+      ['F', 'Fish'], ['G', 'Grapes'], ['H', 'Horse'], ['I', 'Ice Cream'], ['J', 'Jug'],
+      ['K', 'Kite'], ['L', 'Lion'], ['M', 'Mango'], ['N', 'Nest'], ['O', 'Orange'],
+      ['P', 'Parrot'], ['Q', 'Queen'], ['R', 'Rabbit'], ['S', 'Sun'], ['T', 'Tiger'],
+      ['U', 'Umbrella'], ['V', 'Van'], ['W', 'Watch'], ['X', 'X-ray'], ['Y', 'Yak'], ['Z', 'Zebra'],
+    ];
+    const kakko = ['ક','ખ','ગ','ઘ','ઙ','ચ','છ','જ','ઝ','ઞ','ટ','ઠ','ડ','ઢ','ણ','ત','થ','દ','ધ','ન','પ','ફ','બ','ભ','મ','ય','ર','લ','વ','શ','ષ','સ','હ','ળ','ક્ષ','જ્ઞ'];
+    const swar = ['અ','આ','ઇ','ઈ','ઉ','ઊ','ઋ','એ','ઐ','ઓ','ઔ','અં','અઃ'];
+    const gujaratiDigits = ['૦','૧','૨','૩','૪','૫','૬','૭','૮','૯'];
+    const gujaratiNumbers = ['શૂન્ય','એક','બે','ત્રણ','ચાર','પાંચ','છ','સાત','આઠ','નવ','દસ','અગિયાર','બાર','તેર','ચૌદ','પંદર','સોળ','સત્તર','અઢાર','ઓગણીસ','વીસ','એકવીસ','બાવીસ','તેવીસ','ચોવીસ','પચ્ચીસ','છવ્વીસ','સત્તાવીસ','અઠ્ઠાવીસ','ઓગણત્રીસ','ત્રીસ','એકત્રીસ','બત્રીસ','તેત્રીસ','ચોત્રીસ','પાંત્રીસ','છત્રીસ','સડત્રીસ','અડત્રીસ','ઓગણચાલીસ','ચાલીસ','એકતાલીસ','બેતાલીસ','ત્રેતાલીસ','ચુંમાલીસ','પિસ્તાલીસ','છેતાલીસ','સુડતાલીસ','અડતાલીસ','ઓગણપચાસ','પચાસ','એકાવન','બાવન','ત્રેપન','ચોપન','પંચાવન','છપ્પન','સત્તાવન','અઠ્ઠાવન','ઓગણસાઠ','સાઠ','એકસઠ','બાસઠ','ત્રેસઠ','ચોસઠ','પાંસઠ','છાસઠ','સડસઠ','અડસઠ','અગણોસિત્તેર','સિત્તેર','એકોતેર','બોતેર','તોતેર','ચુમોતેર','પંચોતેર','છોતેર','સિત્યોતેર','ઇઠ્યોતેર','ઓગણાએંસી','એંસી','એક્યાસી','બ્યાસી','ત્ર્યાસી','ચોર્યાસી','પંચ્યાસી','છ્યાસી','સિત્યાસી','ઠ્યાસી','નેવ્યાસી','નેવું','એકાણું','બાણું','ત્રાણું','ચોરાણું','પંચાણું','છન્નું','સત્તાણું','અઠ્ઠાણું','નવ્વાણું','સો'];
+    const simpleWords = ['ઘર','ફળ','જળ','બસ','રથ','વન','નળ','કમળ','મગર','ગરમ','નર','દર','મન','ધન','જન','રમ','પલ','બક','કલમ','કબૂતર','મમ્મી','પપ્પા','દાદા','દાદી','નાના','નાની','ગાય','બકરી','માછલી','પતંગ'];
+    const kanaWords = ['કા','ખા','ગા','ઘા','મા','ના','બા','રા','તા','દા','લા','વા','જા','ચા','પા','ફા','સાત','રામ','રાજા','મામા','કાકા','દાદા','નાના','માળા','તારા','ગાજર','બાજરી','નાળિયેર','પાપા','માતા','બાગ','વાસણ','કાગળ'];
+    const matraWords = ['કિ','ખિસકોલી','કિનારો','દિવસ','મિત્ર','ચિત્ર','કી','દીકરી','સીતા','ગીતા','મીણ','નીલ','કુ','કુતરું','સુરજ','મુકુટ','ગુણ','પુલ','કૂ','ફૂલ','દૂધ','જૂન','ભૂમિ','ચૂલો','કે','કેમ','મેઘ','મેળો','દેવ','ખેતર','કૈ','પૈસા','બૈઠક','નૈના','વૈશાખ','કો','મોર','રોટલી','ઘોડો','બોટ','દોરો','કૌ','નૌકા','ચૌદ','મૌસમ','પૌત્ર','ગૌરવ'];
+
+    const boards = [
+      { id: 'abcd', icon: '🔤', title: 'ABCD', hint: 'Letter પર touch કરો અને pronunciation સાંભળો', lang: 'en-IN' },
+      { id: 'swar', icon: 'અ', title: 'સ્વર', hint: 'સ્વર પર touch કરો અને ઉચ્ચાર સાંભળો', lang: 'gu-IN' },
+      { id: 'kakko', icon: 'ક', title: 'ગુજરાતી કક્કો', hint: 'અક્ષર પર touch કરો અને ઉચ્ચાર સાંભળો', lang: 'gu-IN' },
+      { id: 'numbers', icon: '🔢', title: '૧ થી ૧૦૦', hint: 'નંબર પર touch કરો અને નામ સાંભળો', lang: 'gu-IN' },
+      { id: 'words', icon: '📝', title: 'સરળ શબ્દો', hint: 'નાના બાળકો માટે સરળ શબ્દો', lang: 'gu-IN' },
+      { id: 'kana', icon: '🟢', title: 'કાના વાળા શબ્દો', hint: 'ા વાળા સરળ શબ્દો', lang: 'gu-IN' },
+      { id: 'matra', icon: '🔵', title: 'માત્રાવાળા શબ્દો', hint: 'િ, ી, ુ, ૂ, ે, ૈ, ો, ૌ', lang: 'gu-IN' },
+    ];
+
+    const grids = {};
+    let extraAudio = null;
+
+    function toGujaratiNumber(num) {
+      return String(num).split('').map((d) => gujaratiDigits[Number(d)]).join('');
+    }
+
+    function speakLang(language, fallback) {
+      const key = String(language || '').toLowerCase();
+      if (key.startsWith('en')) return 'en-IN';
+      if (key.startsWith('hi')) return 'hi-IN';
+      if (key.startsWith('gu')) return 'gu-IN';
+      return fallback || 'gu-IN';
+    }
+
+    function playCard(speakText, lang, audioUrl) {
+      if (extraAudio) {
+        extraAudio.pause();
+        extraAudio = null;
       }
-      return `<div class="grid">${items.map((story) => {
-        const speakText = story.body || story.title || '';
-        const isLearning = String(story.section || '') === 'learning';
-        return `
-        <div class="card">
-          <h2>${esc(story.title)}</h2>
-          <p><b>${esc(story.language || '')}</b>${isLearning ? ' · Learning' : ''}</p>
-          ${!isLearning && story.body ? `<p>${esc(story.body)}</p>` : ''}
-          ${audioBlock(story.audio_url)}
-          ${speakButton(speakText, langCode[story.language] || 'gu-IN', '🔊 Read aloud', isLearning)}
-        </div>`;
-      }).join('')}</div>`;
-    }
-
-    function normalizePayload(payload) {
-      if (Array.isArray(payload?.sections)) return payload.sections;
-      // Old API: flat list → treat as story
-      if (Array.isArray(payload)) {
-        return [
-          { id: 'learning', label: 'Learning', items: [] },
-          { id: 'story', label: 'Story', items: payload },
-        ];
-      }
-      return [];
-    }
-
-    function activateSection(sectionId) {
-      document.querySelectorAll('.audio-section-tab').forEach((tab) => {
-        tab.classList.toggle('is-active', tab.dataset.section === sectionId);
-        tab.setAttribute('aria-selected', tab.dataset.section === sectionId ? 'true' : 'false');
-      });
-      document.querySelectorAll('.audio-section-panel').forEach((panel) => {
-        panel.hidden = panel.dataset.section !== sectionId;
-      });
-    }
-
-    // silent: page already shows Learning/Story placeholders — avoids empty flash
-    // when the global kids-loader hides before this render runs.
-    loadJson('/audio', { silent: true }).then((payload) => {
-      const sections = normalizePayload(payload);
-      const tabs = document.getElementById('audioTabs');
-      const box = document.getElementById('stories');
-      if (!tabs || !box) return;
-
-      if (!sections.length) {
-        tabs.innerHTML = '';
-        box.innerHTML = emptyMessage('હજુ કોઈ audio ઉમેર્યું નથી.');
+      stopSpeak();
+      if (audioUrl) {
+        extraAudio = new Audio(audioUrl);
+        extraAudio.onended = () => {
+          extraAudio = null;
+        };
+        extraAudio.play().catch(() => speak(speakText, lang, { paced: false }));
         return;
       }
+      speak(speakText, lang, { paced: false });
+    }
 
-      tabs.innerHTML = sections.map((section, index) => {
-        const meta = SECTION_META[section.id] || { label: section.label, hint: '', icon: '🎧' };
-        return `
-          <button
-            type="button"
-            class="audio-section-tab ${index === 0 ? 'is-active' : ''}"
-            data-section="${esc(section.id)}"
-            role="tab"
-            aria-selected="${index === 0 ? 'true' : 'false'}"
-          >
-            ${meta.icon || '🎧'} ${esc(meta.label || section.label)}
-            <small>${esc(meta.hint || '')}</small>
-          </button>
-        `;
-      }).join('');
-
-      box.innerHTML = sections.map((section, index) => `
-        <div class="audio-section-panel" data-section="${esc(section.id)}" ${index === 0 ? '' : 'hidden'}>
-          ${renderItems(section.items || [])}
-        </div>
-      `).join('');
-
-      tabs.addEventListener('click', (event) => {
-        const tab = event.target.closest('.audio-section-tab');
-        if (!tab) return;
-        activateSection(tab.dataset.section);
+    function cardButton(big, small, speakText, lang, hint, audioUrl) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lb-card';
+      btn.innerHTML = `<span class="big">${esc(big)}</span>${small ? `<span class="small">${esc(small)}</span>` : ''}<span class="sound">${esc(hint || '🔊 સાંભળો')}</span>`;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.lb-card.is-playing').forEach((el) => el.classList.remove('is-playing'));
+        btn.classList.add('is-playing');
+        playCard(speakText, lang, audioUrl);
       });
+      return btn;
+    }
+
+    function sectionShell(board) {
+      const section = document.createElement('section');
+      section.className = 'lb-block';
+      section.id = `lb-${board.id}`;
+      section.innerHTML = `<h2>${board.icon} ${esc(board.title)}</h2><p>${esc(board.hint)}</p>`;
+      return section;
+    }
+
+    function renderBoard() {
+      const home = document.getElementById('lbHome');
+      const root = document.getElementById('lbSections');
+      const nav = document.getElementById('listenNav');
+
+      const chips = [{ id: 'home', icon: '🏠', title: 'Home' }, ...boards, { id: 'story', icon: '📖', title: 'Story' }];
+      nav.innerHTML = '';
+      chips.forEach((item, index) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `lb-chip${index === 0 ? ' is-active' : ''}`;
+        chip.dataset.target = item.id;
+        chip.textContent = `${item.icon} ${item.title}`;
+        chip.addEventListener('click', () => goTo(item.id));
+        nav.appendChild(chip);
+      });
+
+      home.innerHTML = '';
+      boards.forEach((board) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'lb-home-card';
+        card.innerHTML = `<span>${board.icon}</span><span>${esc(board.title)}</span>`;
+        card.addEventListener('click', () => goTo(board.id));
+        home.appendChild(card);
+      });
+      const storyHome = document.createElement('button');
+      storyHome.type = 'button';
+      storyHome.className = 'lb-home-card';
+      storyHome.innerHTML = '<span>📖</span><span>Story</span>';
+      storyHome.addEventListener('click', () => goTo('story'));
+      home.appendChild(storyHome);
+
+      const abcd = sectionShell(boards[0]);
+      const abcdActions = document.createElement('div');
+      abcdActions.className = 'lb-actions';
+      const playAll = document.createElement('button');
+      playAll.type = 'button';
+      playAll.className = 'btn';
+      playAll.textContent = '🔊 ABCD સાંભળો';
+      playAll.addEventListener('click', () => speak(abcData.map((item) => item[0]).join(' '), 'en-IN', { paced: true }));
+      abcdActions.appendChild(playAll);
+      abcd.appendChild(abcdActions);
+      const abcdGrid = document.createElement('div');
+      abcdGrid.className = 'lb-grid';
+      grids.abcd = abcdGrid;
+      abcData.forEach(([letter, word]) => abcdGrid.appendChild(cardButton(letter, word, `${letter}. ${word}`, 'en-IN', '🔊 Tap')));
+      abcd.appendChild(abcdGrid);
+
+      const swarSec = sectionShell(boards[1]);
+      const swarGrid = document.createElement('div');
+      swarGrid.className = 'lb-grid';
+      grids.swar = swarGrid;
+      swar.forEach((letter) => swarGrid.appendChild(cardButton(letter, '', letter, 'gu-IN', '🔊 ઉચ્ચાર')));
+      swarSec.appendChild(swarGrid);
+
+      const kakkoSec = sectionShell(boards[2]);
+      const kakkoGrid = document.createElement('div');
+      kakkoGrid.className = 'lb-grid';
+      grids.kakko = kakkoGrid;
+      kakko.forEach((letter) => kakkoGrid.appendChild(cardButton(letter, '', letter, 'gu-IN', '🔊 ઉચ્ચાર')));
+      kakkoSec.appendChild(kakkoGrid);
+
+      const numSec = sectionShell(boards[3]);
+      const numGrid = document.createElement('div');
+      numGrid.className = 'lb-grid';
+      grids.numbers = numGrid;
+      for (let i = 1; i <= 100; i += 1) {
+        numGrid.appendChild(cardButton(toGujaratiNumber(i), gujaratiNumbers[i], gujaratiNumbers[i], 'gu-IN', '🔊'));
+      }
+      numSec.appendChild(numGrid);
+
+      const wordSec = sectionShell(boards[4]);
+      const wordGrid = document.createElement('div');
+      wordGrid.className = 'lb-grid';
+      grids.words = wordGrid;
+      simpleWords.forEach((word) => wordGrid.appendChild(cardButton(word, '', word, 'gu-IN', `🔊 ${word}`)));
+      wordSec.appendChild(wordGrid);
+
+      const kanaSec = sectionShell(boards[5]);
+      const kanaGrid = document.createElement('div');
+      kanaGrid.className = 'lb-grid';
+      grids.kana = kanaGrid;
+      kanaWords.forEach((word) => kanaGrid.appendChild(cardButton(word, '', word, 'gu-IN', '🔊 સાંભળો')));
+      kanaSec.appendChild(kanaGrid);
+
+      const matraSec = sectionShell(boards[6]);
+      const matraGrid = document.createElement('div');
+      matraGrid.className = 'lb-grid';
+      grids.matra = matraGrid;
+      matraWords.forEach((word) => matraGrid.appendChild(cardButton(word, '', word, 'gu-IN', '🔊 સાંભળો')));
+      matraSec.appendChild(matraGrid);
+
+      root.append(abcd, swarSec, kakkoSec, numSec, wordSec, kanaSec, matraSec);
+    }
+
+    function goTo(id) {
+      document.querySelectorAll('.lb-chip').forEach((chip) => {
+        chip.classList.toggle('is-active', chip.dataset.target === id);
+      });
+      const board = document.getElementById('listenBoard');
+      const stories = document.getElementById('stories');
+      if (id === 'story') {
+        board.hidden = true;
+        stories.hidden = false;
+        stories.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      board.hidden = false;
+      stories.hidden = true;
+      const target = document.getElementById(id === 'home' ? 'lb-home' : `lb-${id}`);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderStories(items) {
+      if (!items.length) return '<div class="audio-empty">હજુ કોઈ story ઉમેરી નથી.</div>';
+      const langCode = { English: 'en-IN', Hindi: 'hi-IN', Gujarati: 'gu-IN' };
+      return `<div class="grid">${items.map((story) => `
+        <div class="card">
+          <h2>${esc(story.title)}</h2>
+          <p><b>${esc(story.language || '')}</b></p>
+          ${story.body ? `<p>${esc(story.body)}</p>` : ''}
+          ${audioBlock(story.audio_url)}
+          ${speakButton(story.body || story.title || '', langCode[story.language] || 'gu-IN', '🔊 Read aloud', false)}
+        </div>`).join('')}</div>`;
+    }
+
+    function ensureExtraBoard() {
+      if (document.getElementById('lb-extra')) return grids.extra;
+      const board = { id: 'extra', icon: '➕', title: 'Extra', hint: 'Admin માંથી ઉમેરેલા વધારાના cards', lang: 'gu-IN' };
+      const section = sectionShell(board);
+      const grid = document.createElement('div');
+      grid.className = 'lb-grid';
+      grids.extra = grid;
+      section.appendChild(grid);
+      document.getElementById('lbSections').appendChild(section);
+
+      const nav = document.getElementById('listenNav');
+      const storyChip = nav.querySelector('[data-target="story"]');
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'lb-chip';
+      chip.dataset.target = 'extra';
+      chip.textContent = '➕ Extra';
+      chip.addEventListener('click', () => goTo('extra'));
+      nav.insertBefore(chip, storyChip);
+
+      const home = document.getElementById('lbHome');
+      const storyHome = home.lastElementChild;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'lb-home-card';
+      card.innerHTML = '<span>➕</span><span>Extra</span>';
+      card.addEventListener('click', () => goTo('extra'));
+      home.insertBefore(card, storyHome);
+      return grid;
+    }
+
+    function mountAdminCards(items) {
+      document.querySelectorAll('.lb-card.is-admin').forEach((node) => node.remove());
+      const grouped = {};
+      items.forEach((item) => {
+        if (String(item.section || '') !== 'learning') return;
+        const boardId = boards.some((board) => board.id === item.board) ? item.board : 'extra';
+        grouped[boardId] = grouped[boardId] || [];
+        grouped[boardId].push(item);
+      });
+      Object.entries(grouped).forEach(([boardId, rows]) => {
+        const grid = grids[boardId] || (boardId === 'extra' ? ensureExtraBoard() : null);
+        if (!grid) return;
+        const fallback = boards.find((board) => board.id === boardId)?.lang || 'gu-IN';
+        rows.forEach((item) => {
+          const label = item.title || item.body || 'Audio';
+          const spoken = item.body || item.title || '';
+          const card = cardButton(label, '', spoken, speakLang(item.language, fallback), '🔊 સાંભળો', item.audio_url || '');
+          card.classList.add('is-admin');
+          grid.appendChild(card);
+        });
+      });
+    }
+
+    renderBoard();
+
+    loadJson('/audio', { silent: true }).then((payload) => {
+      const sections = Array.isArray(payload?.sections) ? payload.sections : (Array.isArray(payload) ? [{ id: 'story', items: payload }] : []);
+      const story = sections.find((section) => section.id === 'story') || sections.find((section) => section.id !== 'learning');
+      const learning = sections.find((section) => section.id === 'learning');
+      mountAdminCards(learning?.items || []);
+      document.getElementById('stories').innerHTML = renderStories(story?.items || []);
     }).catch(() => {
-      const tabs = document.getElementById('audioTabs');
-      const box = document.getElementById('stories');
-      if (tabs) tabs.innerHTML = '';
-      if (box) box.innerHTML = emptyMessage('Content લોડ થયું નથી. Laravel API ચાલુ છે તે ચકાસો.');
+      document.getElementById('stories').innerHTML = emptyMessage('Stories લોડ થઈ નથી. API ચાલુ છે તે ચકાસો.');
     });
   </script>
 </body>

@@ -4,14 +4,14 @@ export const RESOURCES = {
     hint: 'Learning tip: Title = what students see (e.g. "1 to 10"). Text = what the voice speaks (e.g. "એક બે ત્રણ…"). Use Learning packs below to auto-fill.',
     learningPresets: true,
     bulk: {
-      columns: ['section', 'language', 'title', 'body', 'sort_order'],
+      columns: ['section', 'board', 'language', 'title', 'body', 'sort_order'],
       sample: 'audio-stories-sample.csv',
       samples: [
-        ['story', 'Gujarati', 'નાની ચકલીની હિંમત', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
-        ['learning', 'Gujarati', '1 to 10', 'એક, બે, ત્રણ, ચાર, પાંચ, છ, સાત, આઠ, નવ, દસ', 10],
-        ['learning', 'English', 'A to Z', 'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z', 30],
+        ['story', '', 'Gujarati', 'નાની ચકલીની હિંમત', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
+        ['learning', 'words', 'Gujarati', 'સૂરજ', 'સૂરજ', 10],
+        ['learning', 'extra', 'Gujarati', 'નમસ્તે', 'નમસ્તે', 20],
       ],
-      note: 'section must be learning or story. For Learning, put display label in title and spoken words in body. Audio files are not imported from the sheet.',
+      note: 'section is learning or story. For a listen card, set board to abcd, swar, kakko, numbers, words, kana, matra, or extra. Title is the card label. Body is what the voice speaks.',
     },
     fields: [
       {
@@ -25,6 +25,23 @@ export const RESOURCES = {
           { value: 'story', label: 'Story' },
         ],
       },
+      {
+        name: 'board',
+        label: 'Listen board',
+        type: 'select',
+        defaultValue: 'extra',
+        hint: 'Learning cards are added to this board. Title is the card. Speak text is the voice. Story ignores this.',
+        options: [
+          { value: 'abcd', label: 'ABCD' },
+          { value: 'swar', label: 'સ્વર' },
+          { value: 'kakko', label: 'ગુજરાતી કક્કો' },
+          { value: 'numbers', label: '૧ થી ૧૦૦' },
+          { value: 'words', label: 'સરળ શબ્દો' },
+          { value: 'kana', label: 'કાના વાળા શબ્દો' },
+          { value: 'matra', label: 'માત્રાવાળા શબ્દો' },
+          { value: 'extra', label: 'Extra (new section)' },
+        ],
+      },
       { name: 'language', label: 'Language', placeholder: 'Gujarati' },
       { name: 'title', label: 'Title (shown on card)', placeholder: '1 to 10', hint: 'Short label students see. Example: 1 to 10, A to Z, કક્કો' },
       {
@@ -36,7 +53,7 @@ export const RESOURCES = {
       { name: 'sort_order', label: 'Order', type: 'number' },
       { name: 'audio', label: 'Audio file (optional)', type: 'file', accept: 'audio/*' },
     ],
-    columns: ['section', 'language', 'title'],
+    columns: ['section', 'board', 'language', 'title'],
   },
   ebooks: {
     title: 'eBooks',

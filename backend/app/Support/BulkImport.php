@@ -18,7 +18,7 @@ class BulkImport
                 'sheet' => 'Audio',
                 'filename' => 'audio-stories-sample',
                 'model' => AudioStory::class,
-                'columns' => ['section', 'language', 'title', 'body', 'sort_order'],
+                'columns' => ['section', 'board', 'language', 'title', 'body', 'sort_order'],
                 'samples' => [
                     ['story', 'Gujarati', 'નાની ચકલીની હિંમત', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
                     ['story', 'Hindi', 'मेहनती खरगोश', 'यह हिंदी कहानी का नमूना है. मेहनत से हर काम पूरा होता है.', 2],
@@ -28,6 +28,8 @@ class BulkImport
                     'sec' => 'section',
                     'type' => 'section',
                     'audio_section' => 'section',
+                    'listen_board' => 'board',
+                    'board_name' => 'board',
                     'lang' => 'language',
                     'story_language' => 'language',
                     'story' => 'body',
@@ -41,6 +43,9 @@ class BulkImport
                 ],
                 'map' => function (array $row, int $line): array {
                     $section = AudioStory::normalizeSection($row['section'] ?? 'story');
+                    $board = $section === AudioStory::SECTION_LEARNING
+                        ? (AudioStory::normalizeBoard($row['board'] ?? null) ?? AudioStory::BOARD_EXTRA)
+                        : null;
                     $language = trim((string) ($row['language'] ?? ''));
                     $title = trim((string) ($row['title'] ?? ''));
                     $body = trim((string) ($row['body'] ?? ''));
@@ -56,6 +61,7 @@ class BulkImport
                     return [
                         'payload' => [
                             'section' => $section,
+                            'board' => $board,
                             'language' => $language !== '' ? $language : null,
                             'title' => $title !== '' ? $title : ($language !== '' ? $language.' story' : 'Untitled'),
                             'body' => $body !== '' ? $body : null,

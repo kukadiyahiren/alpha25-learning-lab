@@ -64,6 +64,7 @@ export const LEARNING_PRESETS = [
     label: 'ગુજરાતી કક્કો — સ્વર',
     apply: () => ({
       section: 'learning',
+      board: 'swar',
       language: 'Gujarati',
       title: 'ગુજરાતી કક્કો (સ્વર)',
       body: GU_SWAR.join(' '),
@@ -75,6 +76,7 @@ export const LEARNING_PRESETS = [
     label: 'ગુજરાતી કક્કો — વ્યંજન',
     apply: () => ({
       section: 'learning',
+      board: 'kakko',
       language: 'Gujarati',
       title: 'ગુજરાતી કક્કો (વ્યંજન)',
       body: GU_VYANJAN.join(' '),
@@ -86,6 +88,7 @@ export const LEARNING_PRESETS = [
     label: 'બારાખડી — ક',
     apply: () => ({
       section: 'learning',
+      board: 'matra',
       language: 'Gujarati',
       title: 'બારાખડી (ક)',
       body: barakhadi('ક'),
@@ -100,6 +103,7 @@ export const LEARNING_PRESETS = [
       label: `ગુજરાતી અંક ${from}–${to}`,
       apply: () => ({
         section: 'learning',
+        board: 'numbers',
         language: 'Gujarati',
         title: `${from} to ${to}`,
         body: guNumbers(from, to),
@@ -112,6 +116,7 @@ export const LEARNING_PRESETS = [
     label: 'English A to Z',
     apply: () => ({
       section: 'learning',
+      board: 'abcd',
       language: 'English',
       title: 'A to Z',
       body: englishLetters('A', 'Z'),
@@ -123,6 +128,7 @@ export const LEARNING_PRESETS = [
     label: 'English A to M',
     apply: () => ({
       section: 'learning',
+      board: 'abcd',
       language: 'English',
       title: 'A to M',
       body: englishLetters('A', 'M'),
@@ -134,6 +140,7 @@ export const LEARNING_PRESETS = [
     label: 'English N to Z',
     apply: () => ({
       section: 'learning',
+      board: 'abcd',
       language: 'English',
       title: 'N to Z',
       body: englishLetters('N', 'Z'),

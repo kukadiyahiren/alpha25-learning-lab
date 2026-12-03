@@ -471,6 +471,8 @@ export default function CatalogPage({ resource }) {
                     <td key={column}>
                       {column === 'section' && sectionField
                         ? (sectionField.options.find((option) => option.value === row.section)?.label || row.section || '')
+                        : column === 'board'
+                          ? ((config.fields.find((field) => field.name === 'board')?.options || []).find((option) => option.value === row.board)?.label || row.board || '')
                         : String(row[column] ?? '')}
                     </td>
                   ))}
