@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import CatalogPage from './pages/CatalogPage';
 import ClassesPage from './pages/ClassesPage';
 import Worksheet2Page from './pages/Worksheet2Page';
+import ChatRecordsPage from './pages/ChatRecordsPage';
 
 function Private({ children }) {
   if (!getToken()) return <Navigate to="/login" replace />;
@@ -25,6 +26,7 @@ export default function App() {
       <Route path="/gk" element={<Private><CatalogPage resource="gk" /></Private>} />
       <Route path="/spoken-english" element={<Private><CatalogPage resource="spoken-english" /></Private>} />
       <Route path="/phonics" element={<Private><CatalogPage resource="phonics" /></Private>} />
+      <Route path="/chat-records" element={<Private><ChatRecordsPage /></Private>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

@@ -314,6 +314,7 @@ function bootPage() {
   document.documentElement.classList.remove('soft-leaving', 'soft-entering');
   ensurePlayfulBackground();
   ensureCursorFun();
+  ensureChatBot();
   const nav = ensureSiteNav();
   const isRoot = !location.pathname.includes('/pages/');
   nav.innerHTML = buildNav(isRoot ? 'root' : '');
@@ -330,7 +331,8 @@ function isPersistentNode(node) {
     || node.classList.contains('bg-fun')
     || node.classList.contains('cursor-fun')
     || node.classList.contains('page-veil')
-    || node.classList.contains('kids-loader');
+    || node.classList.contains('kids-loader')
+    || node.classList.contains('kids-chat');
 }
 
 function markSoftPageRoots() {
@@ -893,4 +895,18 @@ if (typeof window !== 'undefined' && window.speechSynthesis) {
 function showAnswer(id) {
   const el = document.getElementById(id);
   if (el) el.classList.toggle('show');
+}
+
+function ensureChatBot() {
+  if (document.querySelector('.kids-chat')) {
+    return;
+  }
+  if (document.querySelector('script[data-chat-bot]')) {
+    return;
+  }
+  const script = document.createElement('script');
+  script.src = (location.pathname.includes('/pages/') ? '../' : '') + 'chat-bot.js?v=3';
+  script.dataset.chatBot = '1';
+  script.onload = () => window.AlphaChatBot?.mount?.();
+  document.body.appendChild(script);
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ChatRecord;
 use App\Models\AudioStory;
 use App\Models\Ebook;
 use App\Models\GkQuestion;
@@ -29,6 +30,7 @@ class StatsController extends Controller
             'gk' => GkQuestion::query()->count(),
             'spoken' => SpokenEnglishLesson::query()->count(),
             'phonics' => PhonicsLesson::query()->count(),
+            'chat' => ChatRecord::query()->count(),
         ]);
     }
 }

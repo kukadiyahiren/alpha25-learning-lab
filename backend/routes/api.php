@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ChatTutorController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogBulkImportController;
 use App\Http\Controllers\Api\CatalogController;
@@ -43,11 +44,18 @@ Route::get('/gk', [PublicContentController::class, 'gk']);
 Route::get('/spoken-english', [PublicContentController::class, 'spokenEnglish']);
 Route::get('/phonics', [PublicContentController::class, 'phonics']);
 Route::get('/tts', [TtsController::class, 'speak'])->middleware('throttle:120,1');
+Route::get('/chat/next', [ChatTutorController::class, 'next'])->middleware('throttle:60,1');
+Route::post('/chat/check', [ChatTutorController::class, 'check'])->middleware('throttle:60,1');
+Route::post('/chat/ask', [ChatTutorController::class, 'ask'])->middleware('throttle:60,1');
+Route::get('/chat/records', [ChatTutorController::class, 'recordsForMobile'])->middleware('throttle:30,1');
+Route::post('/chat/records', [ChatTutorController::class, 'storeRecord'])->middleware('throttle:30,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/admin/stats', [StatsController::class, 'index']);
+    Route::get('/admin/chat-records', [ChatTutorController::class, 'adminIndex']);
+    Route::delete('/admin/chat-records/{id}', [ChatTutorController::class, 'adminDestroy'])->whereNumber('id');
 
     Route::apiResource('admin/grades', GradeController::class);
     Route::apiResource('admin/subjects', SubjectController::class);

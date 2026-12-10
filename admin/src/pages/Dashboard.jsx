@@ -11,6 +11,7 @@ const cards = [
   ['spoken', 'Spoken English', '/spoken-english'],
   ['phonics', 'Phonics', '/phonics'],
   ['questions', 'Class questions', '/classes'],
+  ['chat', 'Chat records', '/chat-records'],
 ];
 
 export default function Dashboard() {
