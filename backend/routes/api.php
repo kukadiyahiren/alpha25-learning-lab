@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\ChatTutorController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\LearnerAuthController;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Controllers\Api\CatalogBulkImportController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\ChapterController;
@@ -16,9 +18,24 @@ use App\Http\Controllers\Api\Worksheet2Controller;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::get('/learner/cities', [LearnerAuthController::class, 'cities']);
+Route::post('/learner/register', [LearnerAuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/learner/login', [LearnerAuthController::class, 'login'])->middleware('throttle:10,1');
 
-Route::get('/classes', [PublicContentController::class, 'classes']);
-Route::get('/audio', [PublicContentController::class, 'audio']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/learner/me', [LearnerAuthController::class, 'me']);
+    Route::post('/learner/logout', [LearnerAuthController::class, 'logout']);
+    Route::get('/classes', [PublicContentController::class, 'classes']);
+    Route::get('/audio', [PublicContentController::class, 'audio']);
+    Route::get('/worksheets', [PublicContentController::class, 'worksheets']);
+    Route::get('/worksheet2/meta', [Worksheet2Controller::class, 'meta']);
+    Route::get('/worksheet2', [Worksheet2Controller::class, 'index']);
+    Route::get('/worksheet2/{id}', [Worksheet2Controller::class, 'show'])->whereNumber('id');
+    Route::post('/worksheet2/{id}/submit', [Worksheet2Controller::class, 'submit'])
+        ->whereNumber('id')
+        ->middleware('throttle:30,1');
+});
+
 Route::get('/ebooks', [PublicContentController::class, 'ebooks']);
 // Use distinct paths (avoid deploy/cache quirks with /ebooks/{id})
 Route::get('/book/{id}', [PublicContentController::class, 'ebook'])->where('id', '[0-9]+');
@@ -26,7 +43,6 @@ Route::get('/book/{id}/pdf', [PublicContentController::class, 'ebookFile'])->whe
 Route::get('/ebooks/{id}', [PublicContentController::class, 'ebook'])->where('id', '[0-9]+');
 Route::get('/ebooks/{id}/file', [PublicContentController::class, 'ebookFile'])->where('id', '[0-9]+');
 Route::get('/public-file/{path}', [PublicContentController::class, 'publicFile'])->where('path', '.*');
-Route::get('/worksheets', [PublicContentController::class, 'worksheets']);
 Route::get('/health', function () {
     return [
         'ok' => true,
@@ -34,12 +50,6 @@ Route::get('/health', function () {
         'commit' => getenv('RENDER_GIT_COMMIT') ?: getenv('GIT_COMMIT') ?: 'local',
     ];
 });
-Route::get('/worksheet2/meta', [Worksheet2Controller::class, 'meta']);
-Route::get('/worksheet2', [Worksheet2Controller::class, 'index']);
-Route::get('/worksheet2/{id}', [Worksheet2Controller::class, 'show'])->whereNumber('id');
-Route::post('/worksheet2/{id}/submit', [Worksheet2Controller::class, 'submit'])
-    ->whereNumber('id')
-    ->middleware('throttle:30,1');
 Route::get('/gk', [PublicContentController::class, 'gk']);
 Route::get('/spoken-english', [PublicContentController::class, 'spokenEnglish']);
 Route::get('/phonics', [PublicContentController::class, 'phonics']);
@@ -50,7 +60,7 @@ Route::post('/chat/ask', [ChatTutorController::class, 'ask'])->middleware('throt
 Route::get('/chat/records', [ChatTutorController::class, 'recordsForMobile'])->middleware('throttle:30,1');
 Route::post('/chat/records', [ChatTutorController::class, 'storeRecord'])->middleware('throttle:30,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnsureAdmin::class])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/admin/stats', [StatsController::class, 'index']);

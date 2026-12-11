@@ -7,7 +7,7 @@
   <title>Worksheets - Alpha 25</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../favicon.svg">
-  <link rel="stylesheet" href="../style.css?v=24">
+  <link rel="stylesheet" href="../style.css?v=26">
   <link rel="stylesheet" href="../worksheet2.css?v=4">
 </head>
 
@@ -118,7 +118,7 @@
   </main>
 
   <footer>© Alpha Kids Learning Lab</footer>
-  <script src="../app.js?v=36"></script>
+  <script src="../app.js?v=37"></script>
   <script>
     (function () {
       const HISTORY_KEY = 'alpha25_worksheet2_history';
@@ -509,7 +509,7 @@
         try {
           const response = await fetch(`${API_ORIGIN}/api/worksheet2/${currentSheet.id}/submit`, {
             method: 'POST',
-            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            headers: learnerAuthHeaders({ Accept: 'application/json', 'Content-Type': 'application/json' }),
             body: JSON.stringify({
               student_name: name,
               device_id: getDeviceId(),

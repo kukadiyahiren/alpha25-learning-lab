@@ -2,6 +2,297 @@ const API_ORIGIN = (location.hostname === '127.0.0.1' || location.hostname === '
   ? 'http://127.0.0.1:8000'
   : 'https://p01--alpha25-api--p7cz6nh2qszw.code.run';
 
+const LEARNER_SESSION_KEY = 'alpha25_learner_session';
+const LEARNER_PAGES = ['classes', 'audio', 'worksheet2', 'worksheets'];
+const GUJARAT_CITIES = [
+  'Ahmedabad', 'Ahwa', 'Amreli', 'Anand', 'Ankleshwar', 'Aravalli', 'Banaskantha', 'Bardoli',
+  'Bharuch', 'Bhavnagar', 'Bhuj', 'Botad', 'Chhota Udaipur', 'Dahod', 'Dang', 'Deesa',
+  'Devbhoomi Dwarka', 'Dwarka', 'Gandhidham', 'Gandhinagar', 'Gir Somnath', 'Godhra',
+  'Himmatnagar', 'Jamnagar', 'Junagadh', 'Kalol', 'Khambhalia', 'Kheda', 'Kutch', 'Lunawada',
+  'Mahisagar', 'Mehsana', 'Modasa', 'Morbi', 'Nadiad', 'Narmada', 'Navsari', 'Palanpur',
+  'Panchmahal', 'Patan', 'Porbandar', 'Rajkot', 'Rajpipla', 'Sabarkantha', 'Surat',
+  'Surendranagar', 'Tapi', 'Vadodara', 'Valsad', 'Vapi', 'Veraval', 'Vyara'
+];
+
+let learnerGateWait = null;
+let learnerGateResolve = null;
+
+function learnerPageName(pathname = location.pathname) {
+  return (pathname.split('/').pop() || 'index.html').replace(/\.html$/, '').replace(/\/$/, '') || 'index';
+}
+
+function isLearnerPage(pathname = location.pathname) {
+  return LEARNER_PAGES.includes(learnerPageName(pathname));
+}
+
+function readLearnerSession() {
+  try {
+    const raw = localStorage.getItem(LEARNER_SESSION_KEY) || sessionStorage.getItem(LEARNER_SESSION_KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw);
+    if (!session?.token) return null;
+    if (session.remember && session.expiresAt && Date.now() > session.expiresAt) {
+      clearLearnerSession();
+      return null;
+    }
+    return session;
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveLearnerSession(session) {
+  clearLearnerSession();
+  const store = session.remember ? localStorage : sessionStorage;
+  store.setItem(LEARNER_SESSION_KEY, JSON.stringify(session));
+}
+
+function clearLearnerSession() {
+  localStorage.removeItem(LEARNER_SESSION_KEY);
+  sessionStorage.removeItem(LEARNER_SESSION_KEY);
+}
+
+function learnerToken() {
+  return readLearnerSession()?.token || '';
+}
+
+function learnerAuthHeaders(extra = {}) {
+  const token = learnerToken();
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
+}
+
+function isProtectedPath(path) {
+  const clean = String(path || '').split('?')[0];
+  return clean === '/classes'
+    || clean === '/audio'
+    || clean === '/worksheets'
+    || clean === '/worksheet2'
+    || clean.startsWith('/worksheet2/');
+}
+
+function lockLearnerPage(pathname = location.pathname) {
+  if (isLearnerPage(pathname)) document.documentElement.classList.add('learner-pending');
+  else {
+    document.documentElement.classList.remove('learner-pending');
+    document.getElementById('learner-gate')?.remove();
+  }
+}
+
+function unlockLearnerPage() {
+  document.documentElement.classList.remove('learner-pending');
+  document.getElementById('learner-gate')?.remove();
+}
+
+function refreshAuthNav() {
+  const nav = document.getElementById('nav');
+  if (!nav) return;
+  const isRoot = !location.pathname.includes('/pages/');
+  nav.innerHTML = buildNav(isRoot ? 'root' : '');
+  wireNavInteractions(nav);
+  syncNavOffset();
+}
+
+function cityOptions(selected = '') {
+  return `<option value="">શહેર પસંદ કરો</option>${GUJARAT_CITIES.map((city) => (
+    `<option value="${esc(city)}"${city === selected ? ' selected' : ''}>${esc(city)}</option>`
+  )).join('')}`;
+}
+
+function authErrorText(data, fallback) {
+  if (data?.errors) {
+    const first = Object.values(data.errors).flat()[0];
+    if (first) return String(first);
+  }
+  return data?.message || fallback;
+}
+
+function renderLearnerGate(mode = 'signup', notice = '') {
+  let gate = document.getElementById('learner-gate');
+  if (!gate) {
+    gate = document.createElement('section');
+    gate.id = 'learner-gate';
+    gate.className = 'learner-gate';
+    const main = document.querySelector('main');
+    if (main?.parentNode) main.parentNode.insertBefore(gate, main);
+    else document.body.appendChild(gate);
+  }
+
+  const signup = mode !== 'login';
+  gate.innerHTML = `
+    <div class="learner-card">
+      <p class="learner-kicker">Alpha 25</p>
+      <h2>${signup ? 'નવું ખાતું બનાવો' : 'લૉગિન કરો'}</h2>
+      <p class="learner-lead">${signup
+        ? 'Classes, Audio અને Worksheets જોવા માટે પહેલા signup કરો, પછી login કરો.'
+        : 'Classes, Audio અને Worksheets જોવા માટે login કરો.'}</p>
+      <div class="learner-tabs" role="tablist">
+        <button type="button" class="learner-tab${signup ? ' is-active' : ''}" data-auth-mode="signup">Signup</button>
+        <button type="button" class="learner-tab${signup ? '' : ' is-active'}" data-auth-mode="login">Login</button>
+      </div>
+      ${notice ? `<p class="learner-notice" role="status">${esc(notice)}</p>` : ''}
+      <p class="learner-error" id="learnerError" hidden></p>
+      ${signup ? `
+        <form id="learnerSignupForm" class="learner-form">
+          <label>નામ <input name="name" type="text" autocomplete="name" required maxlength="120"></label>
+          <label>ઈમેલ <input name="email" type="email" autocomplete="email" required maxlength="190"></label>
+          <label>મોબાઈલ નંબર <input name="mobile" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 અંકનો નંબર"></label>
+          <label>શહેર <select name="city" required>${cityOptions()}</select></label>
+          <label>પાસવર્ડ <input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+          <label>પાસવર્ડ ફરી લખો <input name="password_confirmation" type="password" autocomplete="new-password" required minlength="8"></label>
+          <button class="btn btn-primary" type="submit">Signup</button>
+        </form>
+      ` : `
+        <form id="learnerLoginForm" class="learner-form">
+          <label>ઈમેલ <input name="email" type="email" autocomplete="email" required></label>
+          <label>પાસવર્ડ <input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="learner-remember">
+            <input name="remember" type="checkbox" value="1">
+            <span>Remember me <small>24 કલાક સુધી login રહેશે</small></span>
+          </label>
+          <button class="btn btn-primary" type="submit">Login</button>
+        </form>
+      `}
+    </div>
+  `;
+
+  gate.querySelectorAll('[data-auth-mode]').forEach((button) => {
+    button.addEventListener('click', () => renderLearnerGate(button.dataset.authMode));
+  });
+
+  const errorBox = gate.querySelector('#learnerError');
+  const showError = (message) => {
+    errorBox.hidden = false;
+    errorBox.textContent = message;
+  };
+
+  gate.querySelector('#learnerSignupForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const payload = Object.fromEntries(new FormData(form).entries());
+    errorBox.hidden = true;
+    try {
+      const response = await fetch(`${API_ORIGIN}/api/learner/register`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        showError(authErrorText(data, 'Signup થઈ શક્યું નથી.'));
+        return;
+      }
+      renderLearnerGate('login', 'ખાતું બની ગયું. હવે login કરો.');
+      const email = gate.querySelector('input[name="email"]');
+      if (email) email.value = payload.email || '';
+    } catch (error) {
+      showError('API સુધી પહોંચી શકાયું નથી.');
+    }
+  });
+
+  gate.querySelector('#learnerLoginForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const payload = {
+      email: form.email.value,
+      password: form.password.value,
+      remember: form.remember.checked,
+    };
+    errorBox.hidden = true;
+    try {
+      const response = await fetch(`${API_ORIGIN}/api/learner/login`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.token) {
+        showError(authErrorText(data, 'Login થઈ શક્યું નથી.'));
+        return;
+      }
+      saveLearnerSession({
+        token: data.token,
+        remember: Boolean(payload.remember),
+        expiresAt: payload.remember ? Date.now() + 24 * 60 * 60 * 1000 : null,
+        user: data.user || null,
+      });
+      unlockLearnerPage();
+      refreshAuthNav();
+      if (learnerGateResolve) {
+        const resolve = learnerGateResolve;
+        learnerGateResolve = null;
+        learnerGateWait = null;
+        resolve();
+      } else if (document.body.classList.contains('learner-login-page')) {
+        const next = new URLSearchParams(location.search).get('next') || '';
+        const allowed = ['classes.html', 'audio.html', 'worksheet2.html', 'worksheets.html'];
+        location.href = allowed.includes(next) ? next : 'classes.html';
+      }
+    } catch (error) {
+      showError('API સુધી પહોંચી શકાયું નથી.');
+    }
+  });
+}
+
+async function verifyLearnerSession() {
+  const session = readLearnerSession();
+  if (!session) return false;
+  try {
+    const response = await fetch(`${API_ORIGIN}/api/learner/me`, {
+      headers: learnerAuthHeaders({ Accept: 'application/json' }),
+    });
+    if (!response.ok) {
+      clearLearnerSession();
+      return false;
+    }
+    return true;
+  } catch (error) {
+    return Boolean(session.token);
+  }
+}
+
+function ensureLearnerAccess() {
+  if (learnerGateWait) return learnerGateWait;
+  learnerGateWait = (async () => {
+    if (isLearnerPage()) lockLearnerPage();
+    const ok = await verifyLearnerSession();
+    if (ok) {
+      unlockLearnerPage();
+      return;
+    }
+    if (isLearnerPage() || document.body.classList.contains('learner-login-page')) {
+      document.documentElement.classList.add('learner-pending');
+      renderLearnerGate(readLearnerSession() ? 'login' : 'signup');
+    }
+    await new Promise((resolve) => {
+      learnerGateResolve = resolve;
+    });
+  })();
+  return learnerGateWait;
+}
+
+function resetLearnerGate() {
+  learnerGateWait = null;
+  learnerGateResolve = null;
+  document.getElementById('learner-gate')?.remove();
+}
+
+async function logoutLearner() {
+  const token = learnerToken();
+  if (token) {
+    try {
+      await fetch(`${API_ORIGIN}/api/learner/logout`, {
+        method: 'POST',
+        headers: learnerAuthHeaders({ Accept: 'application/json' }),
+      });
+    } catch (error) {
+      // Local session is cleared even if the API call fails.
+    }
+  }
+  clearLearnerSession();
+  refreshAuthNav();
+  if (isLearnerPage()) location.reload();
+}
+
 const NAV_PRIMARY = [
   ['Home', '../index.html'],
   ['Classes', 'classes.html'],
@@ -87,11 +378,19 @@ function iconNavLink(label, href, kind, title, base = '', extraClass = '') {
 }
 
 function buildNav(base = '') {
-  const primary = NAV_PRIMARY.map(([label, href]) => navLink(label, href, base)).join('');
+  const session = readLearnerSession();
+  const loginHref = resolveHref('login.html', base);
+  const authLink = session
+    ? `<span class="nav-user">${esc(session.user?.name || 'Account')}</span><button type="button" class="nav-link nav-auth" id="learnerLogout">Logout</button>`
+    : `<a class="nav-link${learnerPageName() === 'login' ? ' active' : ''}" href="${loginHref}">Login</a>`;
+  const primary = NAV_PRIMARY.map(([label, href]) => navLink(label, href, base)).join('') + authLink;
   const icons = NAV_ICONS.map(([label, href, kind, title]) => iconNavLink(label, href, kind, title, base)).join('');
   const drawer = [
     ...NAV_PRIMARY.map(([label, href]) => navLink(label, href, base, 'nav-drawer-link')),
-    ...NAV_ICONS.map(([label, href, kind, title]) => iconNavLink(label, href, kind, title, base, 'nav-drawer-link'))
+    ...NAV_ICONS.map(([label, href, kind, title]) => iconNavLink(label, href, kind, title, base, 'nav-drawer-link')),
+    session
+      ? `<button type="button" class="nav-link nav-drawer-link nav-auth" id="learnerLogoutDrawer">Logout</button>`
+      : `<a class="nav-link nav-drawer-link" href="${loginHref}">Login</a>`
   ].join('');
 
   return `
@@ -125,6 +424,9 @@ function wireNavInteractions(nav) {
   const { signal } = nav._navAbort;
   const toggle = nav.querySelector('.nav-toggle');
   const drawer = nav.querySelector('.nav-drawer');
+
+  nav.querySelector('#learnerLogout')?.addEventListener('click', () => logoutLearner(), { signal });
+  nav.querySelector('#learnerLogoutDrawer')?.addEventListener('click', () => logoutLearner(), { signal });
 
   toggle?.addEventListener('click', () => {
     const open = drawer.hasAttribute('hidden');
@@ -316,6 +618,9 @@ function bootPage() {
   ensureCursorFun();
   ensureChatBot();
   const nav = ensureSiteNav();
+  if (isLearnerPage() && !readLearnerSession()) lockLearnerPage();
+  else if (isLearnerPage() && readLearnerSession()) document.documentElement.classList.add('learner-pending');
+  else unlockLearnerPage();
   const isRoot = !location.pathname.includes('/pages/');
   nav.innerHTML = buildNav(isRoot ? 'root' : '');
   wireNavInteractions(nav);
@@ -374,6 +679,7 @@ function runSoftPageCleanup() {
 
 function swapPageBody(doc) {
   runSoftPageCleanup();
+  resetLearnerGate();
 
   const keep = [...document.body.children].filter((child) => isPersistentNode(child));
   const nextNodes = [];
@@ -431,6 +737,7 @@ async function softNavigate(url, { push = true } = {}) {
   const useViewTransition = false;
 
   try {
+    lockLearnerPage(new URL(pageUrl).pathname);
     const response = await fetch(pageUrl, { headers: { Accept: 'text/html' } });
     if (!response.ok) throw new Error('Could not open page');
     const html = await response.text();
@@ -511,7 +818,21 @@ document.addEventListener('DOMContentLoaded', () => {
   bootPage();
   markSoftPageRoots();
   wireSmoothPageTransitions();
+  if (document.body.classList.contains('learner-login-page')) {
+    if (readLearnerSession()) {
+      unlockLearnerPage();
+      const main = document.querySelector('main');
+      if (main) {
+        main.innerHTML = `<div class="learner-card"><h2>તમે login છો</h2><p>${esc(readLearnerSession()?.user?.name || '')}</p><a class="btn btn-primary" href="classes.html">Classes ખોલો</a></div>`;
+      }
+    } else {
+      document.documentElement.classList.add('learner-pending');
+      renderLearnerGate('signup');
+    }
+  }
 });
+
+if (isLearnerPage()) document.documentElement.classList.add('learner-pending');
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -626,7 +947,18 @@ function writeContentCache(path, data) {
 }
 
 async function fetchContent(path) {
-  const response = await fetch(`${API_ORIGIN}/api${path}`);
+  const headers = { Accept: 'application/json' };
+  if (isProtectedPath(path)) {
+    await ensureLearnerAccess();
+    Object.assign(headers, learnerAuthHeaders());
+  }
+  const response = await fetch(`${API_ORIGIN}/api${path}`, { headers });
+  if (response.status === 401 && isProtectedPath(path)) {
+    clearLearnerSession();
+    resetLearnerGate();
+    await ensureLearnerAccess();
+    return fetchContent(path);
+  }
   if (!response.ok) throw new Error('Could not load content');
   const data = await response.json();
   writeContentCache(path, data);
@@ -634,8 +966,9 @@ async function fetchContent(path) {
 }
 
 async function loadJson(path, options = {}) {
+  if (isProtectedPath(path)) await ensureLearnerAccess();
   const silent = Boolean(options.silent);
-  const cached = readContentCache(path);
+  const cached = isProtectedPath(path) && !learnerToken() ? null : readContentCache(path);
   if (cached !== null) {
     fetchContent(path).catch(() => {});
     return cached;

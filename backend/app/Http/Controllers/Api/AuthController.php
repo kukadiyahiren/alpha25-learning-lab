@@ -22,6 +22,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid email or password.'], 401);
         }
 
+        if (($user->role ?? 'admin') !== 'admin') {
+            return response()->json(['message' => 'This account cannot sign in to admin.'], 403);
+        }
+
         $user->tokens()->delete();
         $token = $user->createToken('admin')->plainTextToken;
 

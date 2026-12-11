@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Admin',
                 'email' => env('ADMIN_EMAIL', 'admin@alpha25.local'),
                 'password' => env('ADMIN_PASSWORD', 'Admin@12345'),
+                'role' => 'admin',
             ]);
         }
 
