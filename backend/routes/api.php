@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ChatTutorController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\LearnerAuthController;
+use App\Http\Controllers\Api\LearnerAdminController;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Controllers\Api\CatalogBulkImportController;
 use App\Http\Controllers\Api\CatalogController;
@@ -65,6 +66,8 @@ Route::middleware(['auth:sanctum', EnsureAdmin::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/admin/stats', [StatsController::class, 'index']);
     Route::get('/admin/chat-records', [ChatTutorController::class, 'adminIndex']);
+    Route::get('/admin/users', [LearnerAdminController::class, 'index']);
+    Route::delete('/admin/users/{id}', [LearnerAdminController::class, 'destroy'])->whereNumber('id');
     Route::delete('/admin/chat-records/{id}', [ChatTutorController::class, 'adminDestroy'])->whereNumber('id');
 
     Route::apiResource('admin/grades', GradeController::class);

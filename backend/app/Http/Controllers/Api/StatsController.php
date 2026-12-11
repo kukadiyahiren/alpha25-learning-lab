@@ -13,6 +13,7 @@ use App\Models\Question;
 use App\Models\SpokenEnglishLesson;
 use App\Models\Subject;
 use App\Models\Worksheet;
+use App\Models\User;
 use App\Models\Worksheet2Sheet;
 
 class StatsController extends Controller
@@ -31,6 +32,7 @@ class StatsController extends Controller
             'spoken' => SpokenEnglishLesson::query()->count(),
             'phonics' => PhonicsLesson::query()->count(),
             'chat' => ChatRecord::query()->count(),
+            'users' => User::query()->where('role', 'learner')->count(),
         ]);
     }
 }

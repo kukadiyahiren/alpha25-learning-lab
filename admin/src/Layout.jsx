@@ -12,6 +12,7 @@ const links = [
   ['/spoken-english', 'Spoken English'],
   ['/phonics', 'Phonics'],
   ['/chat-records', 'Chat records'],
+  ['/users', 'Users'],
 ];
 
 export default function Layout({ children }) {

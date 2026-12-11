@@ -1186,6 +1186,33 @@ html.learner-pending main {
   color: #64748b;
 }
 
+.learner-form.is-busy {
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.learner-busy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.learner-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #99f6e4;
+  border-top-color: #0f766e;
+  border-radius: 50%;
+  animation: learner-spin 0.7s linear infinite;
+}
+
+@keyframes learner-spin {
+  to { transform: rotate(360deg); }
+}
+
 .learner-error {
   color: #b91c1c;
   font-weight: 700;

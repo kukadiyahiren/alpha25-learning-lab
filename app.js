@@ -165,11 +165,37 @@ function renderLearnerGate(mode = 'signup', notice = '') {
     errorBox.textContent = message;
   };
 
+  const setAuthBusy = (form, busy, message) => {
+    const button = form.querySelector('button[type="submit"]');
+    form.classList.toggle('is-busy', busy);
+    form.setAttribute('aria-busy', busy ? 'true' : 'false');
+    form.querySelectorAll('input, select, button').forEach((field) => {
+      field.disabled = busy;
+    });
+    if (button) button.textContent = busy ? message : (form.id === 'learnerSignupForm' ? 'Signup' : 'Login');
+    let status = form.querySelector('.learner-busy');
+    if (busy) {
+      if (!status) {
+        status = document.createElement('p');
+        status.className = 'learner-busy';
+        status.setAttribute('role', 'status');
+        form.appendChild(status);
+      }
+      status.innerHTML = `<span class="learner-spinner" aria-hidden="true"></span>${esc(message)}`;
+      showKidsLoader(message);
+    } else {
+      status?.remove();
+      hideKidsLoader();
+    }
+  };
+
   gate.querySelector('#learnerSignupForm')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
+    if (form.classList.contains('is-busy')) return;
     const payload = Object.fromEntries(new FormData(form).entries());
     errorBox.hidden = true;
+    setAuthBusy(form, true, 'Signing up…');
     try {
       const response = await fetch(`${API_ORIGIN}/api/learner/register`, {
         method: 'POST',
@@ -178,13 +204,16 @@ function renderLearnerGate(mode = 'signup', notice = '') {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
+        setAuthBusy(form, false);
         showError(authErrorText(data, 'Signup થઈ શક્યું નથી.'));
         return;
       }
+      setAuthBusy(form, false);
       renderLearnerGate('login', 'ખાતું બની ગયું. હવે login કરો.');
       const email = gate.querySelector('input[name="email"]');
       if (email) email.value = payload.email || '';
     } catch (error) {
+      setAuthBusy(form, false);
       showError('API સુધી પહોંચી શકાયું નથી.');
     }
   });
@@ -192,12 +221,14 @@ function renderLearnerGate(mode = 'signup', notice = '') {
   gate.querySelector('#learnerLoginForm')?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
+    if (form.classList.contains('is-busy')) return;
     const payload = {
       email: form.email.value,
       password: form.password.value,
       remember: form.remember.checked,
     };
     errorBox.hidden = true;
+    setAuthBusy(form, true, 'Logging in…');
     try {
       const response = await fetch(`${API_ORIGIN}/api/learner/login`, {
         method: 'POST',
@@ -206,6 +237,7 @@ function renderLearnerGate(mode = 'signup', notice = '') {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token) {
+        setAuthBusy(form, false);
         showError(authErrorText(data, 'Login થઈ શક્યું નથી.'));
         return;
       }
@@ -215,6 +247,7 @@ function renderLearnerGate(mode = 'signup', notice = '') {
         expiresAt: payload.remember ? Date.now() + 24 * 60 * 60 * 1000 : null,
         user: data.user || null,
       });
+      setAuthBusy(form, false);
       unlockLearnerPage();
       refreshAuthNav();
       if (learnerGateResolve) {
@@ -228,6 +261,7 @@ function renderLearnerGate(mode = 'signup', notice = '') {
         location.href = allowed.includes(next) ? next : 'classes.html';
       }
     } catch (error) {
+      setAuthBusy(form, false);
       showError('API સુધી પહોંચી શકાયું નથી.');
     }
   });
