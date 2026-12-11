@@ -643,6 +643,16 @@ function syncPageStyles(doc, pageUrl) {
     el.href = href;
     document.head.appendChild(el);
   });
+
+  // Soft navigation keeps the current document head, so page <style> blocks
+  // from the next page must be copied in or cards render as plain buttons.
+  document.head.querySelectorAll('style[data-page-style]').forEach((el) => el.remove());
+  doc.querySelectorAll('style').forEach((style) => {
+    const el = document.createElement('style');
+    el.dataset.pageStyle = '1';
+    el.textContent = style.textContent;
+    document.head.appendChild(el);
+  });
 }
 
 function bootPage() {
@@ -739,15 +749,38 @@ function swapPageBody(doc) {
   keep.forEach((node) => document.body.appendChild(node));
   ensureSiteNav();
 
-  nextScripts.forEach((oldScript) => {
+  // Re-running a classic page script fails on the second visit because
+  // top-level const/let names are already declared in this document.
+  // A module keeps those names local, then puts page functions back on
+  // window so inline onclick handlers still work.
+  const scriptWaits = nextScripts.map((oldScript) => {
     const script = document.createElement('script');
     [...(oldScript.attributes || [])].forEach((attr) => script.setAttribute(attr.name, attr.value));
     const src = oldScript.getAttribute?.('src') || '';
-    if (!src) script.textContent = oldScript.textContent || '';
+    if (src) {
+      document.body.appendChild(script);
+      return Promise.resolve();
+    }
+    const code = oldScript.textContent || '';
+    const names = [...new Set([...code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]))];
+    const exports = names.map((name) => `try { globalThis[${JSON.stringify(name)}] = ${name}; } catch (error) {}`).join('\n');
+    const blobUrl = URL.createObjectURL(new Blob([`${code}\n${exports}`], { type: 'text/javascript' }));
+    script.type = 'module';
+    script.src = blobUrl;
+    const loaded = new Promise((resolve) => {
+      const done = () => {
+        URL.revokeObjectURL(blobUrl);
+        resolve();
+      };
+      script.addEventListener('load', done, { once: true });
+      script.addEventListener('error', done, { once: true });
+    });
     document.body.appendChild(script);
+    return loaded;
   });
 
   markSoftPageRoots();
+  return Promise.all(scriptWaits);
 }
 
 let softNavigating = false;
@@ -777,11 +810,11 @@ async function softNavigate(url, { push = true } = {}) {
     const html = await response.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
-    const apply = () => {
+    const apply = async () => {
       document.title = doc.title || document.title;
       syncPageStyles(doc, pageUrl);
       document.body.className = doc.body.className || '';
-      swapPageBody(doc);
+      await swapPageBody(doc);
       if (push) history.pushState({ soft: true }, '', pageUrl);
       bootPage();
       markSoftPageRoots();
@@ -795,11 +828,11 @@ async function softNavigate(url, { push = true } = {}) {
         wait(1200),
       ]);
     } else if (prefersReducedMotion()) {
-      apply();
+      await apply();
     } else {
       document.documentElement.classList.add('soft-leaving');
       await wait(160);
-      apply();
+      await apply();
       document.documentElement.classList.remove('soft-leaving');
       document.documentElement.classList.add('soft-entering');
       await wait(280);
@@ -849,6 +882,9 @@ function wireSmoothPageTransitions() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  document.head.querySelectorAll('style').forEach((el) => {
+    el.dataset.pageStyle = '1';
+  });
   bootPage();
   markSoftPageRoots();
   wireSmoothPageTransitions();
