@@ -1,6 +1,6 @@
 const API_ORIGIN = (location.hostname === '127.0.0.1' || location.hostname === 'localhost')
   ? 'http://127.0.0.1:8000'
-  : 'https://alpha25-learning-lab-1.onrender.com';
+  : 'https://p01--alpha25-api--p7cz6nh2qszw.code.run';
 
 const NAV_PRIMARY = [
   ['Home', '../index.html'],

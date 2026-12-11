@@ -3,7 +3,7 @@ const isLocalHost = typeof window !== 'undefined'
 
 export const API_ORIGIN = isLocalHost
   ? 'http://127.0.0.1:8000'
-  : 'https://alpha25-learning-lab-1.onrender.com';
+  : 'https://p01--alpha25-api--p7cz6nh2qszw.code.run';
 
 /** Public learning site (opens in a new tab from admin). */
 export const SITE_ORIGIN = isLocalHost
@@ -37,7 +37,7 @@ export async function api(path, { method = 'GET', body, formData } = {}) {
     response = await fetch(`${API_ORIGIN}/api${path}`, { method, headers, body: payload });
   } catch (err) {
     const error = new Error(
-      `Cannot reach API (${API_ORIGIN}). Check your internet, or if using production wait for Render to wake / redeploy.`,
+      `Cannot reach API (${API_ORIGIN}). Check your internet connection and try again.`,
     );
     error.status = 0;
     error.errors = {};

@@ -3,6 +3,8 @@
  * Proxies ebook PDFs from the API host so pdf.js can load them (CORS).
  */
 const ALLOWED_PREFIXES = [
+  'https://p01--alpha25-api--p7cz6nh2qszw.code.run/storage/',
+  'https://p01--alpha25-api--p7cz6nh2qszw.code.run/api/',
   'https://alpha25-learning-lab-1.onrender.com/storage/',
   'https://alpha25-learning-lab-1.onrender.com/api/',
 ];
