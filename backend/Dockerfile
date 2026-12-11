@@ -3,10 +3,10 @@ FROM php:8.4-cli-bookworm
 # gd is required by PhpSpreadsheet (Worksheet bulk Excel import)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip ca-certificates \
-        libzip-dev libonig-dev \
+        libzip-dev libonig-dev libpq-dev \
         libfreetype6-dev libjpeg62-turbo-dev libpng-dev libwebp-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install -j$(nproc) pdo_mysql mbstring zip gd \
+    && docker-php-ext-install -j$(nproc) pdo_mysql pdo_pgsql mbstring zip gd \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
