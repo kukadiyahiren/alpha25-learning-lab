@@ -6,6 +6,7 @@ mkdir -p \
   resources/views \
   storage/app/public \
   storage/framework/cache/data \
+  storage/framework/cache/locks \
   storage/framework/sessions \
   storage/framework/views \
   storage/logs \
@@ -15,10 +16,14 @@ mkdir -p \
 php artisan config:clear
 php artisan route:clear
 php artisan cache:clear || true
+php artisan cache:clear file || true
 php artisan view:clear || true
 php artisan event:clear || true
 
 php artisan migrate --force --no-interaction
+
+# Cache config after env is loaded so each request skips reading every config file.
+php artisan config:cache || true
 
 exec php \
   -d upload_max_filesize=64M \

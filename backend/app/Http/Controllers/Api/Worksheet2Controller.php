@@ -7,6 +7,7 @@ use App\Models\Worksheet2Attempt;
 use App\Models\Worksheet2AttemptAnswer;
 use App\Models\Worksheet2Question;
 use App\Models\Worksheet2Sheet;
+use App\Support\PublicCache;
 use App\Support\Worksheet2;
 use App\Support\Worksheet2Scoring;
 use Illuminate\Http\Request;
@@ -21,52 +22,61 @@ class Worksheet2Controller extends Controller
 {
     public function meta()
     {
-        return [
-            'standards' => Worksheet2::standards(),
-            'subjects' => Worksheet2::subjects(),
-            'question_types' => Worksheet2::questionTypes(),
-        ];
+        return PublicCache::json('worksheet2-meta', function () {
+            return [
+                'standards' => Worksheet2::standards(),
+                'subjects' => Worksheet2::subjects(),
+                'question_types' => Worksheet2::questionTypes(),
+            ];
+        });
     }
 
     public function index(Request $request)
     {
-        $query = Worksheet2Sheet::query()
-            ->withCount('questions')
-            ->orderBy('sort_order')
-            ->orderBy('id');
+        $grade = $request->filled('grade') ? (string) $request->input('grade') : '';
+        $subject = $request->filled('subject') ? (string) $request->input('subject') : '';
 
-        if ($request->filled('grade')) {
-            $query->where('grade', (string) $request->input('grade'));
-        }
-        if ($request->filled('subject')) {
-            $query->where('subject', (string) $request->input('subject'));
-        }
+        return PublicCache::json('worksheet2:'.md5($grade.'|'.$subject), function () use ($grade, $subject) {
+            $query = Worksheet2Sheet::query()
+                ->withCount('questions')
+                ->orderBy('sort_order')
+                ->orderBy('id');
 
-        return $query->get();
+            if ($grade !== '') {
+                $query->where('grade', $grade);
+            }
+            if ($subject !== '') {
+                $query->where('subject', $subject);
+            }
+
+            return $query->get();
+        });
     }
 
     public function show(int $id)
     {
-        $sheet = Worksheet2Sheet::query()
-            ->with('questions')
-            ->withCount('questions')
-            ->findOrFail($id);
+        return PublicCache::json('worksheet2-show:'.$id, function () use ($id) {
+            $sheet = Worksheet2Sheet::query()
+                ->with('questions')
+                ->withCount('questions')
+                ->findOrFail($id);
 
-        return [
-            'id' => $sheet->id,
-            'grade' => $sheet->grade,
-            'subject' => $sheet->subject,
-            'title' => $sheet->title,
-            'description' => $sheet->description,
-            'marks' => $sheet->marks,
-            'time_label' => $sheet->time_label,
-            'icon' => $sheet->icon,
-            'sort_order' => $sheet->sort_order,
-            'question_count' => $sheet->question_count,
-            'questions' => $sheet->questions->map(
-                fn (Worksheet2Question $question) => Worksheet2Scoring::publicQuestion($question)
-            )->values(),
-        ];
+            return [
+                'id' => $sheet->id,
+                'grade' => $sheet->grade,
+                'subject' => $sheet->subject,
+                'title' => $sheet->title,
+                'description' => $sheet->description,
+                'marks' => $sheet->marks,
+                'time_label' => $sheet->time_label,
+                'icon' => $sheet->icon,
+                'sort_order' => $sheet->sort_order,
+                'question_count' => $sheet->question_count,
+                'questions' => $sheet->questions->map(
+                    fn (Worksheet2Question $question) => Worksheet2Scoring::publicQuestion($question)
+                )->values(),
+            ];
+        });
     }
 
     public function submit(Request $request, int $id)

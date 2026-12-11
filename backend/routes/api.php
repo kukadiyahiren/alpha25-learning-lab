@@ -31,7 +31,7 @@ Route::get('/health', function () {
     return [
         'ok' => true,
         'worksheet2' => true,
-        'commit' => env('RENDER_GIT_COMMIT') ?: env('GIT_COMMIT') ?: 'local',
+        'commit' => getenv('RENDER_GIT_COMMIT') ?: getenv('GIT_COMMIT') ?: 'local',
     ];
 });
 Route::get('/worksheet2/meta', [Worksheet2Controller::class, 'meta']);

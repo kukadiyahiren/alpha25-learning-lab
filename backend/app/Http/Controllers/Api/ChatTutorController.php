@@ -7,6 +7,7 @@ use App\Models\Chapter;
 use App\Models\ChatRecord;
 use App\Models\GkQuestion;
 use App\Models\Question;
+use App\Support\PublicCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -100,14 +101,14 @@ class ChatTutorController extends Controller
             }
         }
 
-        foreach (Chapter::query()->orderBy('id')->limit(80)->get(['title', 'body']) as $chapter) {
-            $hay = $this->normalize(($chapter->title ?? '').' '.Str::limit((string) $chapter->body, 280, ''));
+        foreach ($this->chapterSnippets() as $chapter) {
+            $hay = $this->normalize(($chapter['title'] ?? '').' '.Str::limit((string) ($chapter['body'] ?? ''), 280, ''));
             $score = $this->similarity($needle, $hay);
             if ($score > $bestScore) {
                 $bestScore = $score;
                 $best = [
-                    'prompt' => $chapter->title,
-                    'answer' => Str::limit(trim((string) $chapter->body), 280),
+                    'prompt' => $chapter['title'],
+                    'answer' => Str::limit(trim((string) ($chapter['body'] ?? '')), 280),
                     'source' => 'chapter',
                 ];
             }
@@ -238,7 +239,29 @@ class ChatTutorController extends Controller
         return $digits;
     }
 
+    private function chapterSnippets(): array
+    {
+        return PublicCache::remember('chat-chapters', function () {
+            return Chapter::query()
+                ->orderBy('id')
+                ->limit(80)
+                ->get(['title', 'body'])
+                ->map(fn (Chapter $chapter) => [
+                    'title' => $chapter->title,
+                    'body' => $chapter->body,
+                ])
+                ->all();
+        });
+    }
+
     private function pool(string $topic)
+    {
+        $rows = PublicCache::remember('chat-pool:'.$topic, fn () => $this->buildPool($topic)->all());
+
+        return collect($rows);
+    }
+
+    private function buildPool(string $topic)
     {
         $items = collect();
 

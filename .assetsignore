@@ -8,6 +8,7 @@ wrangler.toml
 admin/
 backend/
 .git/
+.wrangler/
 .cursor/
 .claude/
 node_modules/

@@ -597,13 +597,52 @@ function hideKidsLoader(force = false) {
   }, 260);
 }
 
+const CONTENT_CACHE_MS = 10 * 60 * 1000;
+
+function contentCacheKey(path) {
+  return `alpha25-cache:${API_ORIGIN}:${path}`;
+}
+
+function readContentCache(path) {
+  try {
+    const raw = localStorage.getItem(contentCacheKey(path));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.at !== 'number' || Date.now() - parsed.at > CONTENT_CACHE_MS) {
+      return null;
+    }
+    return parsed.data;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeContentCache(path, data) {
+  try {
+    localStorage.setItem(contentCacheKey(path), JSON.stringify({ at: Date.now(), data }));
+  } catch (error) {
+    // Storage can be full or blocked. The page still works from the network.
+  }
+}
+
+async function fetchContent(path) {
+  const response = await fetch(`${API_ORIGIN}/api${path}`);
+  if (!response.ok) throw new Error('Could not load content');
+  const data = await response.json();
+  writeContentCache(path, data);
+  return data;
+}
+
 async function loadJson(path, options = {}) {
   const silent = Boolean(options.silent);
+  const cached = readContentCache(path);
+  if (cached !== null) {
+    fetchContent(path).catch(() => {});
+    return cached;
+  }
   if (!silent) showKidsLoader();
   try {
-    const response = await fetch(`${API_ORIGIN}/api${path}`);
-    if (!response.ok) throw new Error('Could not load content');
-    return await response.json();
+    return await fetchContent(path);
   } finally {
     // Hide after the caller's .then/.await can paint. `finally` runs before
     // fulfillment handlers, so a sync hide flashes an empty page on first load.
