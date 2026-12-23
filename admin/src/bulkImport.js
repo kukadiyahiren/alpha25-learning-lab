@@ -33,6 +33,12 @@ const HEADER_ALIASES = {
   sound: 'letter',
   example: 'word',
   dialogue: 'script',
+  english_spelling: 'title',
+  spelling: 'title',
+  gujarati_pronunciation: 'pronunciation',
+  pronunciation: 'pronunciation',
+  gujarati_meaning: 'meaning',
+  meaning: 'meaning',
 };
 
 function normalizeHeader(value) {
@@ -169,7 +175,7 @@ function buildFormData(resource, row) {
   }
 
   const fieldsByResource = {
-    audio: ['section', 'language', 'title', 'body', 'sort_order'],
+    audio: ['section', 'board', 'category', 'language', 'title', 'pronunciation', 'meaning', 'body', 'sort_order'],
     worksheets: ['grade', 'title', 'description', 'sort_order'],
     'spoken-english': ['day_label', 'topic', 'script', 'sort_order'],
     phonics: ['day_label', 'letter', 'word', 'sort_order'],
@@ -196,13 +202,26 @@ function buildFormData(resource, row) {
     }
   }
   if (resource === 'audio') {
-    if (!String(row.title ?? '').trim() && !String(row.body ?? '').trim()) {
-      return { error: 'add at least a title or story text.' };
+    const rawSection = String(row.section ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+    const category = String(row.category ?? '').trim();
+    const pronunciation = String(row.pronunciation ?? '').trim();
+    const meaning = String(row.meaning ?? '').trim();
+    const vocabulary = ['vocabulary', 'vocab', 'shabdbhandol'].includes(rawSection)
+      || (rawSection === '' && (category !== '' || pronunciation !== '' || meaning !== ''));
+    if (vocabulary) {
+      if (!String(row.title ?? '').trim() || !category || !meaning) {
+        return { error: 'vocabulary needs category, English spelling and Gujarati meaning.' };
+      }
+      row.section = 'vocabulary';
+      row.language = 'English';
+    } else {
+      if (!String(row.title ?? '').trim() && !String(row.body ?? '').trim()) {
+        return { error: 'add at least a title or story text.' };
+      }
+      row.section = ['learning', 'learn', 'lesson', 'education'].includes(rawSection)
+        ? 'learning'
+        : 'story';
     }
-    const rawSection = String(row.section ?? 'story').trim().toLowerCase().replace(/[\s-]+/g, '_');
-    row.section = ['learning', 'learn', 'lesson', 'education'].includes(rawSection)
-      ? 'learning'
-      : 'story';
   }
 
   keys.forEach((key) => {

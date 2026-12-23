@@ -11,6 +11,8 @@ class AudioStory extends Model
 
     public const SECTION_STORY = 'story';
 
+    public const SECTION_VOCABULARY = 'vocabulary';
+
     public const BOARD_EXTRA = 'extra';
 
     protected $guarded = ['id'];
@@ -27,6 +29,7 @@ class AudioStory extends Model
         return [
             self::SECTION_LEARNING => 'Learning',
             self::SECTION_STORY => 'Story',
+            self::SECTION_VOCABULARY => 'શબ્દભંડોળ',
         ];
     }
 
@@ -46,6 +49,10 @@ class AudioStory extends Model
             'story' => self::SECTION_STORY,
             'stories' => self::SECTION_STORY,
             'katha' => self::SECTION_STORY,
+            'vocabulary' => self::SECTION_VOCABULARY,
+            'vocab' => self::SECTION_VOCABULARY,
+            'shabdbhandol' => self::SECTION_VOCABULARY,
+            'શબ્દભંડોળ' => self::SECTION_VOCABULARY,
         ];
 
         return $aliases[$value] ?? self::SECTION_STORY;
@@ -104,7 +111,27 @@ class AudioStory extends Model
     protected static function booted(): void
     {
         static::saving(function (AudioStory $story) {
-            if (self::normalizeSection($story->section) !== self::SECTION_LEARNING) {
+            $section = self::normalizeSection($story->section);
+            $story->section = $section;
+
+            if ($section === self::SECTION_VOCABULARY) {
+                $story->board = null;
+                if (trim((string) $story->language) === '') {
+                    $story->language = 'English';
+                }
+                $meaning = trim((string) $story->meaning);
+                if (trim((string) $story->body) === '' && $meaning !== '') {
+                    $story->body = $meaning;
+                }
+
+                return;
+            }
+
+            $story->category = null;
+            $story->pronunciation = null;
+            $story->meaning = null;
+
+            if ($section !== self::SECTION_LEARNING) {
                 $story->board = null;
 
                 return;

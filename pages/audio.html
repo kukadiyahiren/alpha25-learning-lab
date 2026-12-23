@@ -132,7 +132,64 @@
       color: #0f766e;
     }
     .lb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-    .audio-section-panel[hidden], .lb-story[hidden], .lb-board[hidden] { display: none !important; }
+    .audio-section-panel[hidden], .lb-story[hidden], .lb-board[hidden], .vocab-panel[hidden] { display: none !important; }
+    .vocab-panel { display: grid; gap: 12px; }
+    .vocab-tools {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(160px, 0.8fr);
+      gap: 10px;
+    }
+    .vocab-tools input, .vocab-tools select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+    }
+    .vocab-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .vocab-head h2 { margin: 0; }
+    .vocab-count { color: #475569; font-weight: 700; }
+    .vocab-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .vocab-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+    .vocab-card .cat {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #0f766e;
+      text-transform: uppercase;
+    }
+    .vocab-card h3 {
+      margin: 8px 0 4px;
+      font-size: 1.45rem;
+      color: #0f172a;
+    }
+    .vocab-card p { margin: 4px 0; line-height: 1.45; }
+    .vocab-card .pron { color: #6d28d9; font-weight: 700; }
+    .vocab-card .meaning { font-weight: 800; }
+    .vocab-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .vocab-actions button { flex: 1; min-height: 44px; }
+    @media (max-width: 560px) {
+      .vocab-tools, .vocab-cards { grid-template-columns: 1fr 1fr; }
+      .vocab-tools { grid-template-columns: 1fr; }
+    }
     .audio-empty, .audio-loading {
       background: #fff;
       border: 1px dashed #cbd5e1;
@@ -185,9 +242,26 @@
     <div id="stories" class="lb-story" hidden>
       <div class="audio-loading" aria-live="polite">Stories લોડ થઈ રહી છે…</div>
     </div>
+
+    <div id="vocabPanel" class="vocab-panel" hidden>
+      <section class="card">
+        <div class="vocab-tools">
+          <input id="vocabSearch" type="search" placeholder="શબ્દ શોધો... (Search word)" aria-label="Search vocabulary">
+          <select id="vocabCategory" aria-label="Vocabulary category">
+            <option value="">બધી કેટેગરી</option>
+          </select>
+        </div>
+      </section>
+      <section class="card vocab-head">
+        <h2>📚 શબ્દભંડોળ</h2>
+        <span class="vocab-count" id="vocabCount"></span>
+      </section>
+      <div id="vocabCards" class="vocab-cards"></div>
+    </div>
   </main>
   <footer>© Alpha Kids Learning Lab</footer>
-  <script src="../app.js?v=41"></script>
+  <script src="../app.js?v=43"></script>
+  <script src="../data/vocabulary.js?v=1"></script>
   <script>
     const gapInput = document.getElementById('speakGap');
     const gapValue = document.getElementById('speakGapValue');
@@ -292,7 +366,12 @@
       const root = document.getElementById('lbSections');
       const nav = document.getElementById('listenNav');
 
-      const chips = [{ id: 'home', icon: '🏠', title: 'Home' }, ...boards, { id: 'story', icon: '📖', title: 'Story' }];
+      const chips = [
+        { id: 'home', icon: '🏠', title: 'Home' },
+        { id: 'vocabulary', icon: '📚', title: 'શબ્દભંડોળ' },
+        ...boards,
+        { id: 'story', icon: '📖', title: 'Story' },
+      ];
       nav.innerHTML = '';
       chips.forEach((item, index) => {
         const chip = document.createElement('button');
@@ -305,6 +384,12 @@
       });
 
       home.innerHTML = '';
+      const vocabHome = document.createElement('button');
+      vocabHome.type = 'button';
+      vocabHome.className = 'lb-home-card';
+      vocabHome.innerHTML = '<span>📚</span><span>શબ્દભંડોળ</span>';
+      vocabHome.addEventListener('click', () => goTo('vocabulary'));
+      home.appendChild(vocabHome);
       boards.forEach((board) => {
         const card = document.createElement('button');
         card.type = 'button';
@@ -383,20 +468,87 @@
       root.append(abcd, swarSec, kakkoSec, numSec, wordSec, kanaSec, matraSec);
     }
 
+    let vocabWords = Array.isArray(window.VOCAB_SAMPLE) ? window.VOCAB_SAMPLE.slice() : [];
+
+    function vocabCategories() {
+      const sel = document.getElementById('vocabCategory');
+      const old = sel.value;
+      const cats = [...new Set(vocabWords.map((word) => word.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      sel.innerHTML = '<option value="">બધી કેટેગરી</option>' + cats.map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`).join('');
+      if (cats.includes(old)) sel.value = old;
+    }
+
+    function speakVocab(word, audioUrl) {
+      if (audioUrl) {
+        playCard(word, 'en-IN', audioUrl);
+        return;
+      }
+      speak(word, 'en-IN', { paced: false, rate: 0.8 });
+    }
+
+    function copyVocab(word) {
+      navigator.clipboard?.writeText(word).catch(() => {});
+    }
+
+    function renderVocab() {
+      if (!vocabWords.length && Array.isArray(window.VOCAB_SAMPLE)) {
+        vocabWords = window.VOCAB_SAMPLE.slice();
+      }
+      vocabCategories();
+      const query = document.getElementById('vocabSearch').value.trim().toLowerCase();
+      const category = document.getElementById('vocabCategory').value;
+      const found = vocabWords.filter((word) => (
+        (!category || word.category === category)
+        && [word.spelling, word.pronunciation, word.meaning, word.category].join(' ').toLowerCase().includes(query)
+      ));
+      document.getElementById('vocabCount').textContent = `કુલ ${found.length} શબ્દો`;
+      const cards = document.getElementById('vocabCards');
+      if (!found.length) {
+        cards.innerHTML = '<div class="audio-empty">આ શોધ માટે શબ્દ મળ્યો નથી.</div>';
+        return;
+      }
+      cards.innerHTML = found.map((word) => `
+        <article class="vocab-card">
+          <div class="cat">${esc(word.category)}</div>
+          <h3>${esc(word.spelling)}</h3>
+          <p class="pron">ઉચ્ચાર: ${esc(word.pronunciation || '')}</p>
+          <p class="meaning">અર્થ: ${esc(word.meaning || '')}</p>
+          <div class="vocab-actions">
+            <button type="button" class="btn" data-speak="${esc(word.spelling)}" data-audio="${esc(word.audio_url || '')}">🔊 સાંભળો</button>
+            <button type="button" class="btn secondary" data-copy="${esc(word.spelling)}">📋 શબ્દ</button>
+          </div>
+        </article>`).join('');
+    }
+
+    function setVocabulary(items) {
+      const mapped = (items || []).map((item) => ({
+        category: item.category || '',
+        spelling: item.title || item.spelling || '',
+        pronunciation: item.pronunciation || '',
+        meaning: item.meaning || item.body || '',
+        audio_url: item.audio_url || '',
+      })).filter((item) => item.spelling && item.category);
+      if (mapped.length) vocabWords = mapped;
+      renderVocab();
+    }
+
     function goTo(id) {
       document.querySelectorAll('.lb-chip').forEach((chip) => {
         chip.classList.toggle('is-active', chip.dataset.target === id);
       });
       const board = document.getElementById('listenBoard');
       const stories = document.getElementById('stories');
-      if (id === 'story') {
+      const vocab = document.getElementById('vocabPanel');
+      if (id === 'story' || id === 'vocabulary') {
         board.hidden = true;
-        stories.hidden = false;
-        stories.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        stories.hidden = id !== 'story';
+        vocab.hidden = id !== 'vocabulary';
+        (id === 'story' ? stories : vocab).scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       board.hidden = false;
       stories.hidden = true;
+      vocab.hidden = true;
       const target = document.getElementById(id === 'home' ? 'lb-home' : `lb-${id}`);
       target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -468,14 +620,29 @@
       });
     }
 
+    document.getElementById('vocabSearch').addEventListener('input', renderVocab);
+    document.getElementById('vocabCategory').addEventListener('change', renderVocab);
+    document.getElementById('vocabCards').addEventListener('click', (event) => {
+      const speakBtn = event.target.closest('[data-speak]');
+      if (speakBtn) {
+        speakVocab(speakBtn.dataset.speak, speakBtn.dataset.audio);
+        return;
+      }
+      const copyBtn = event.target.closest('[data-copy]');
+      if (copyBtn) copyVocab(copyBtn.dataset.copy);
+    });
+
     renderBoard();
+    renderVocab();
 
     loadJson('/audio', { silent: true }).then((payload) => {
       const sections = Array.isArray(payload?.sections) ? payload.sections : (Array.isArray(payload) ? [{ id: 'story', items: payload }] : []);
-      const story = sections.find((section) => section.id === 'story') || sections.find((section) => section.id !== 'learning');
+      const story = sections.find((section) => section.id === 'story') || sections.find((section) => section.id !== 'learning' && section.id !== 'vocabulary');
       const learning = sections.find((section) => section.id === 'learning');
+      const vocabulary = sections.find((section) => section.id === 'vocabulary');
       mountAdminCards(learning?.items || []);
       document.getElementById('stories').innerHTML = renderStories(story?.items || []);
+      if (vocabulary) setVocabulary(vocabulary.items || []);
     }).catch(() => {
       document.getElementById('stories').innerHTML = emptyMessage('Stories લોડ થઈ નથી. API ચાલુ છે તે ચકાસો.');
     });

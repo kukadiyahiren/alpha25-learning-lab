@@ -1,17 +1,17 @@
 export const RESOURCES = {
   audio: {
     title: 'Audio',
-    hint: 'Learning tip: Title = what students see (e.g. "1 to 10"). Text = what the voice speaks (e.g. "એક બે ત્રણ…"). Use Learning packs below to auto-fill.',
+    hint: 'Learning tip: Title = what students see (e.g. "1 to 10"). Text = what the voice speaks (e.g. "એક બે ત્રણ…"). For શબ્દભંડોળ, choose Vocabulary and fill category, English spelling, pronunciation and Gujarati meaning.',
     learningPresets: true,
     bulk: {
-      columns: ['section', 'board', 'language', 'title', 'body', 'sort_order'],
+      columns: ['section', 'board', 'category', 'language', 'title', 'pronunciation', 'meaning', 'body', 'sort_order'],
       sample: 'audio-stories-sample.csv',
       samples: [
-        ['story', '', 'Gujarati', 'નાની ચકલીની હિંમત', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
-        ['learning', 'words', 'Gujarati', 'સૂરજ', 'સૂરજ', 10],
-        ['learning', 'extra', 'Gujarati', 'નમસ્તે', 'નમસ્તે', 20],
+        ['story', '', '', 'Gujarati', 'નાની ચકલીની હિંમત', '', '', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
+        ['learning', 'words', '', 'Gujarati', 'સૂરજ', '', '', 'સૂરજ', 10],
+        ['vocabulary', '', 'Fruits', 'English', 'Apple', 'ઍપલ', 'સફરજન', '', 1],
       ],
-      note: 'section is learning or story. For a listen card, set board to abcd, swar, kakko, numbers, words, kana, matra, or extra. Title is the card label. Body is what the voice speaks.',
+      note: 'section is learning, story, or vocabulary. For a listen card, set board to abcd, swar, kakko, numbers, words, kana, matra, or extra. Vocabulary rows can also use Category, English Spelling, Gujarati Pronunciation, Gujarati Meaning.',
     },
     fields: [
       {
@@ -23,6 +23,7 @@ export const RESOURCES = {
         options: [
           { value: 'learning', label: 'Learning' },
           { value: 'story', label: 'Story' },
+          { value: 'vocabulary', label: 'શબ્દભંડોળ' },
         ],
       },
       {
@@ -30,6 +31,7 @@ export const RESOURCES = {
         label: 'Listen board',
         type: 'select',
         defaultValue: 'extra',
+        showWhen: (form) => form.section === 'learning',
         hint: 'Learning cards are added to this board. Title is the card. Speak text is the voice. Story ignores this.',
         options: [
           { value: 'abcd', label: 'ABCD' },
@@ -42,18 +44,22 @@ export const RESOURCES = {
           { value: 'extra', label: 'Extra (new section)' },
         ],
       },
-      { name: 'language', label: 'Language', placeholder: 'Gujarati' },
-      { name: 'title', label: 'Title (shown on card)', placeholder: '1 to 10', hint: 'Short label students see. Example: 1 to 10, A to Z, કક્કો' },
+      { name: 'category', label: 'Category', placeholder: 'Fruits', required: true, showWhen: (form) => form.section === 'vocabulary' },
+      { name: 'language', label: 'Language', placeholder: 'Gujarati', showWhen: (form) => form.section !== 'vocabulary' },
+      { name: 'title', label: 'Title (shown on card)', placeholder: '1 to 10', hint: 'Short label students see. For vocabulary this is the English spelling, e.g. Apple.' },
+      { name: 'pronunciation', label: 'Gujarati pronunciation', placeholder: 'ઍપલ', showWhen: (form) => form.section === 'vocabulary' },
+      { name: 'meaning', label: 'Gujarati meaning', placeholder: 'સફરજન', required: true, showWhen: (form) => form.section === 'vocabulary' },
       {
         name: 'body',
         label: 'Speak text (voice reads this)',
         type: 'textarea',
+        showWhen: (form) => form.section !== 'vocabulary',
         hint: 'What TTS / Read aloud speaks. Example for "1 to 10": એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ',
       },
       { name: 'sort_order', label: 'Order', type: 'number' },
       { name: 'audio', label: 'Audio file (optional)', type: 'file', accept: 'audio/*' },
     ],
-    columns: ['section', 'board', 'language', 'title'],
+    columns: ['section', 'category', 'title', 'pronunciation', 'meaning', 'board'],
   },
   ebooks: {
     title: 'eBooks',

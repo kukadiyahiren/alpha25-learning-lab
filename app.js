@@ -758,8 +758,12 @@ function swapPageBody(doc) {
     [...(oldScript.attributes || [])].forEach((attr) => script.setAttribute(attr.name, attr.value));
     const src = oldScript.getAttribute?.('src') || '';
     if (src) {
+      const loaded = new Promise((resolve) => {
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', resolve, { once: true });
+      });
       document.body.appendChild(script);
-      return Promise.resolve();
+      return loaded;
     }
     const code = oldScript.textContent || '';
     const names = [...new Set([...code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1]))];
@@ -780,7 +784,8 @@ function swapPageBody(doc) {
   });
 
   markSoftPageRoots();
-  return Promise.all(scriptWaits);
+  // Keep page scripts in document order so a data file finishes before the page script that reads it.
+  return scriptWaits.reduce((chain, waitForScript) => chain.then(() => waitForScript), Promise.resolve());
 }
 
 let softNavigating = false;

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AudioStory;
 use App\Support\Catalog;
 use App\Support\Media;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class CatalogController extends Controller
 {
@@ -20,6 +22,7 @@ class CatalogController extends Controller
     {
         $config = Catalog::get($resource);
         $validated = $request->validate($this->rules($config));
+        $this->assertAudioVocabulary($resource, $validated);
         $payload = $this->payload($request, $config, $validated);
         $payload = $this->ensureEbookCover($resource, $payload);
 
@@ -31,6 +34,7 @@ class CatalogController extends Controller
         $config = Catalog::get($resource);
         $model = $config['model']::query()->findOrFail($id);
         $validated = $request->validate($this->rules($config));
+        $this->assertAudioVocabulary($resource, $validated);
         $payload = $this->payload($request, $config, $validated, $model);
         $payload = $this->ensureEbookCover($resource, $payload, $model);
         $model->update($payload);
@@ -50,6 +54,31 @@ class CatalogController extends Controller
         $model->delete();
 
         return response()->noContent();
+    }
+
+    private function assertAudioVocabulary(string $resource, array $validated): void
+    {
+        if ($resource !== 'audio') {
+            return;
+        }
+
+        if (AudioStory::normalizeSection($validated['section'] ?? null) !== AudioStory::SECTION_VOCABULARY) {
+            return;
+        }
+
+        $errors = [];
+        if (trim((string) ($validated['title'] ?? '')) === '') {
+            $errors['title'] = ['English spelling is required.'];
+        }
+        if (trim((string) ($validated['category'] ?? '')) === '') {
+            $errors['category'] = ['Category is required.'];
+        }
+        if (trim((string) ($validated['meaning'] ?? '')) === '') {
+            $errors['meaning'] = ['Gujarati meaning is required.'];
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     private function rules(array $config): array

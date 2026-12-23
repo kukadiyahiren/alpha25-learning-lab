@@ -18,11 +18,11 @@ class BulkImport
                 'sheet' => 'Audio',
                 'filename' => 'audio-stories-sample',
                 'model' => AudioStory::class,
-                'columns' => ['section', 'board', 'language', 'title', 'body', 'sort_order'],
+                'columns' => ['section', 'board', 'category', 'language', 'title', 'pronunciation', 'meaning', 'body', 'sort_order'],
                 'samples' => [
-                    ['story', 'Gujarati', 'નાની ચકલીની હિંમત', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
-                    ['story', 'Hindi', 'मेहनती खरगोश', 'यह हिंदी कहानी का नमूना है. मेहनत से हर काम पूरा होता है.', 2],
-                    ['learning', 'English', 'ABC Song practice', 'A B C D E F G. Learn letters with a happy voice.', 1],
+                    ['story', '', '', 'Gujarati', 'નાની ચકલીની હિંમત', '', '', 'એક નાની ચકલી વૃક્ષ પર રહેતી હતી. તે દરરોજ વહેલી સવારે ઊડતી હતી.', 1],
+                    ['learning', 'words', '', 'Gujarati', 'સૂરજ', '', '', 'સૂરજ', 10],
+                    ['vocabulary', '', 'Fruits', 'English', 'Apple', 'ઍપલ', 'સફરજન', '', 1],
                 ],
                 'aliases' => [
                     'sec' => 'section',
@@ -40,14 +40,58 @@ class BulkImport
                     'story_title' => 'title',
                     'order' => 'sort_order',
                     'sort' => 'sort_order',
+                    'cat' => 'category',
+                    'કેટેગરી' => 'category',
+                    'english_spelling' => 'title',
+                    'spelling' => 'title',
+                    'word' => 'title',
+                    'અંગ્રેજી_શબ્દ' => 'title',
+                    'gujarati_pronunciation' => 'pronunciation',
+                    'pronunciation' => 'pronunciation',
+                    'ઉચ્ચાર' => 'pronunciation',
+                    'gujarati_meaning' => 'meaning',
+                    'meaning' => 'meaning',
+                    'અર્થ' => 'meaning',
                 ],
                 'map' => function (array $row, int $line): array {
-                    $section = AudioStory::normalizeSection($row['section'] ?? 'story');
+                    $category = trim((string) ($row['category'] ?? ''));
+                    $pronunciation = trim((string) ($row['pronunciation'] ?? ''));
+                    $meaning = trim((string) ($row['meaning'] ?? ''));
+                    $title = trim((string) ($row['title'] ?? ''));
+                    $rawSection = trim((string) ($row['section'] ?? ''));
+                    $looksVocabulary = $rawSection === '' && ($category !== '' || $pronunciation !== '' || $meaning !== '');
+                    $section = $looksVocabulary
+                        ? AudioStory::SECTION_VOCABULARY
+                        : AudioStory::normalizeSection($rawSection !== '' ? $rawSection : 'story');
+
+                    if ($section === AudioStory::SECTION_VOCABULARY) {
+                        $sortOrder = $row['sort_order'] ?? 0;
+                        if ($category === '' && $title === '' && $pronunciation === '' && $meaning === '') {
+                            return ['skip' => true];
+                        }
+                        if ($title === '' || $category === '' || $meaning === '') {
+                            return ['error' => "Row {$line}: vocabulary needs category, English spelling and Gujarati meaning."];
+                        }
+
+                        return [
+                            'payload' => [
+                                'section' => AudioStory::SECTION_VOCABULARY,
+                                'board' => null,
+                                'category' => $category,
+                                'pronunciation' => $pronunciation !== '' ? $pronunciation : null,
+                                'meaning' => $meaning,
+                                'language' => 'English',
+                                'title' => $title,
+                                'body' => $meaning,
+                                'sort_order' => is_numeric($sortOrder) ? (int) $sortOrder : 0,
+                            ],
+                        ];
+                    }
+
                     $board = $section === AudioStory::SECTION_LEARNING
                         ? (AudioStory::normalizeBoard($row['board'] ?? null) ?? AudioStory::BOARD_EXTRA)
                         : null;
                     $language = trim((string) ($row['language'] ?? ''));
-                    $title = trim((string) ($row['title'] ?? ''));
                     $body = trim((string) ($row['body'] ?? ''));
                     $sortOrder = $row['sort_order'] ?? 0;
 
@@ -62,7 +106,7 @@ class BulkImport
                         'payload' => [
                             'section' => $section,
                             'board' => $board,
-                            'language' => $language !== '' ? $language : null,
+                            'language' => $language !== '' ? $language : 'Gujarati',
                             'title' => $title !== '' ? $title : ($language !== '' ? $language.' story' : 'Untitled'),
                             'body' => $body !== '' ? $body : null,
                             'sort_order' => is_numeric($sortOrder) ? (int) $sortOrder : 0,

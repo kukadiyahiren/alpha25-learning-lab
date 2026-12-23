@@ -14,6 +14,10 @@ const emptyFrom = (fields) => Object.fromEntries(fields.map((field) => [
     : (field.defaultValue ?? (field.type === 'select' && field.options?.[0]?.value) ?? ''),
 ]));
 
+function fieldVisible(field, form) {
+  return typeof field.showWhen !== 'function' || field.showWhen(form);
+}
+
 function optionsFromRow(value) {
   const list = Array.isArray(value) ? value.map((item) => String(item ?? '')) : [];
   while (list.length < 4) list.push('');
@@ -157,7 +161,7 @@ export default function CatalogPage({ resource }) {
     setMessage('');
     try {
       for (const field of config.fields) {
-        if (field.type !== 'file') continue;
+        if (!fieldVisible(field, form) || field.type !== 'file') continue;
         const chosen = files[field.name];
         if (field.required && !editing && !chosen) {
           throw Object.assign(new Error(`Please choose a ${field.label.toLowerCase()}.`), { errors: {} });
@@ -177,6 +181,7 @@ export default function CatalogPage({ resource }) {
       const directLimit = 2.5 * 1024 * 1024;
 
       for (const field of config.fields) {
+        if (!fieldVisible(field, form)) continue;
         if (field.type === 'file') {
           const chosen = files[field.name];
           if (!chosen) continue;
@@ -367,7 +372,7 @@ export default function CatalogPage({ resource }) {
               </div>
             </div>
           )}
-          {config.fields.map((field) => (
+          {config.fields.filter((field) => fieldVisible(field, form)).map((field) => (
             <div key={field.name}>
               <label htmlFor={field.type === 'options' ? undefined : field.name}>{field.label}</label>
               {field.hint && <p className="muted" style={{ margin: '0 0 8px' }}>{field.hint}</p>}

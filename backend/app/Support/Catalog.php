@@ -26,6 +26,9 @@ class Catalog
                 'rules' => [
                     'section' => ['required', 'string', Rule::in(AudioStory::sectionIds())],
                     'board' => ['nullable', 'string', Rule::in(AudioStory::boardIds())],
+                    'category' => ['nullable', 'string', 'max:100'],
+                    'pronunciation' => ['nullable', 'string', 'max:255'],
+                    'meaning' => ['nullable', 'string', 'max:255'],
                     'language' => ['nullable', 'string', 'max:50'],
                     'title' => ['nullable', 'string', 'max:255'],
                     'body' => ['nullable', 'string'],
